@@ -1,63 +1,123 @@
 # PhysicalAI-Engine
 
-面向快速物理预测的开源引擎。首版预测三维溃坝后的自由液面水位：给定水深和探针位置，用 GPU 上的粗粒子仿真计算流动，再用轻量模型修正逐时水位。代码、权重和 MARIN 水槽实验对照均可复现。
+**A GPU WCSPH solver with a learned output correction for free-surface prediction.**
 
-**第一次实测** · 在一张 RTX 4080 SUPER 上预测 2 秒物理过程，三个重复运行的中位耗时为 **5.50 秒**。在同一条粗轨迹上打开修正，H2、H4 合并水位误差的中位数从 **6.05 cm 降到 4.42 cm**。验证范围是同一座水槽中留出的 0.55 m 水深。
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.9–3.12](https://img.shields.io/badge/python-3.9--3.12-blue.svg)](pyproject.toml)
+[![Taichi 1.7](https://img.shields.io/badge/taichi-1.7-6f42c1.svg)](https://www.taichi-lang.org/)
+[![Benchmark: SPHERIC Test 02](https://img.shields.io/badge/benchmark-SPHERIC%20Test%2002-informational.svg)](https://www.spheric-sph.org/tests/test-02)
 
-![SPHERIC Test 02 的 H2 和 H4 水位，实验、粗解、细解与修正结果](benchmarks/test02/water-level.png)
+Status: `v0.1` — single benchmark, single geometry, held-out depth interpolation. See [Limitations](#limitations).
 
-### 运行一个预测
+![SPHERIC Test 02 water level at H2 and H4: experiment, coarse, fine, corrected](benchmarks/test02/water-level.png)
 
-使用 Python 3.9–3.12 和支持 CUDA 的 NVIDIA GPU。CPU 也可运行。以下命令从仓库根目录执行，建议先激活虚拟环境。
+---
+
+## Results
+
+3D dam break, SPHERIC Test 02. 2 s physical time, 25 ms output interval, 81 frames, two gauges (H2 downstream, H4 in the reservoir). Median of 3 independent runs per method on one RTX 4080 SUPER.
+
+| Method | Particles | Wall time | H2 RMSE | H4 RMSE | Pooled RMSE |
+|---|---:|---:|---:|---:|---:|
+| Coarse SPH, 55 mm | 3,960 | 5.27 s | 8.21 cm | 2.41 cm | 6.05 cm |
+| Coarse SPH + correction | 3,960 | 5.50 s | **5.84 cm** | 2.31 cm | **4.42 cm** |
+| Cost control, 53 mm | 4,370 | 6.25 s | 7.55 cm | 2.47 cm | 5.71 cm |
+| Fine SPH, 36.67 mm | 13,365 | 8.45 s | 5.01 cm | 1.85 cm | 3.78 cm |
+
+Reading the table:
+
+- The correction costs **+0.23 s** and cuts pooled RMSE by **27%**.
+- It **dominates the 53 mm cost control**: **0.75 s faster** and **1.29 cm more accurate**.
+- Fine SPH remains **0.64 cm more accurate** for **+2.95 s**. The tradeoff is real, not a clean win.
+
+Raw per-run data: [`repeats.csv`](benchmarks/test02/repeats.csv) · [`metrics.json`](benchmarks/test02/metrics.json) · [`simulated.csv`](benchmarks/test02/simulated.csv) · protocol in [`METHOD.md`](benchmarks/test02/METHOD.md)
+
+![Error vs. wall time across methods and repeats](benchmarks/test02/error-time.png)
+
+---
+
+## Install
+
+Python 3.9–3.12. CUDA backend needs an NVIDIA GPU; CPU backend works without one.
 
 ```bash
 git clone https://github.com/7insidefragr/PhysicalAI-Engine.git
 cd PhysicalAI-Engine
 python -m pip install ".[benchmark]"
-python -m physicalai_engine.run --backend cuda --model models/test02.json --out runs/prediction.npz
 ```
 
-去掉 `--model models/test02.json` 即可运行普通核重建。改用 `--backend cpu` 可在没有 CUDA 的机器上运行。默认每 25 ms 输出一次，结果包含 81 个时刻和两个探针。读取最后一帧的预测水位：
+Dependencies: `numpy>=1.23,<2`, `taichi>=1.7.3,<1.8`. The `benchmark` extra adds `matplotlib` and `xlrd` for plotting and reading the SPHERIC workbook.
+
+## Quickstart
+
+```bash
+python -m physicalai_engine.run --backend cuda --model models/test02.json --out runs/prediction.npz
+```
 
 ```python
 import numpy as np
 
 with np.load("runs/prediction.npz") as run:
-    print(run["time"][-1])          # 物理时间，秒
-    print(run["water_level"][-1])   # H2、H4，单位米
+    print(run["time"][-1])          # physical time, s
+    print(run["water_level"][-1])   # H2, H4, m
 ```
 
-### 模型学的是什么
+| Flag | Default | Notes |
+|---|---|---|
+| `--backend` | `cpu` | `cpu` or `cuda` |
+| `--spacing` | `0.055` | Particle spacing, m. Range 0.01–0.10 |
+| `--height` | `0.55` | Reservoir fill height, m. Range 0.1–0.9 |
+| `--duration` | `2.0` | Physical time, s |
+| `--interval` | `0.025` | Output interval, s |
+| `--model` | off | JSON checkpoint. Omit for plain kernel reconstruction |
+| `--training` | off | Sample all 35 training probes instead of the 2 gauges |
 
-每一步都在 GPU 上完成邻域搜索、密度求和、黏性与压力作用、速度和位置积分。输出时，在探针附近重建核占据率，从中提取普通液面高度、不同阈值的液面高度、柱积分和局部最高粒子等五个特征。岭回归模型根据这些量估计粗解和细解之间的水位差。它只读取当前帧，可在给定的水平位置查询高度。仿真的下一步继续使用原始粒子状态。
+The checkpoint declares the spacing it was trained for; a mismatch raises an error rather than silently degrading.
 
-训练用 0.44 m 和 0.66 m 两组初始水深，每组分别推进粗、细解。模型冻结后，用 0.55 m 的独立轨迹对照实测水位。模型权重、特征顺序和训练水深均可直接查看。[模型文件](models/test02.json)
-
-### 同一块 GPU 上的速度与误差
-
-每组模拟 2 秒物理过程，表中取三次重复运行的中位数。计时覆盖 Taichi 初始化、邻域搜索、步进、GPU 到主机的数据转换、核重建和启用的模型推理，直到结果可在内存读取。文件写入和离线训练另计。CUDA 设备为 NVIDIA GeForce RTX 4080 SUPER，使用 Taichi 1.7.4、Python 3.12.10 和 FP32。
-
-| 方法 | 流体粒子 | 端到端耗时 | H2 RMSE | H4 RMSE | 合并 RMSE |
-|---|---:|---:|---:|---:|---:|
-| 粗 SPH，间距 55 mm | 3,960 | 5.27 s | 8.21 cm | 2.41 cm | 6.05 cm |
-| 粗 SPH ＋ 输出修正 | 3,960 | 5.50 s | 5.84 cm | 2.31 cm | 4.42 cm |
-| 相近开销的 SPH，53 mm | 4,370 | 6.25 s | 7.55 cm | 2.47 cm | 5.71 cm |
-| 细 SPH，36.67 mm | 13,365 | 8.45 s | 5.01 cm | 1.85 cm | 3.78 cm |
-
-H2 位于闸门下游，修正收益主要出现在这里。H4 位于原水库内，改善较小。首次运行中，H2 首波到达时间从 0.425 s 改到 0.400 s，实验值为 0.375 s。按首次回落 1.5 cm 的判据，修正曲线在 0.525 s 已出现局部峰，实验曲线在 1.325 s 才出现首峰。输出修正仍会保留粗解里的早期波动。每次重复都降低了合并误差，波形和改进幅度则随 GPU 粒子排列而变化。
-
-![每种方法三次重复的水位误差与计算时间](benchmarks/test02/error-time.png)
-
-[逐次耗时与误差](benchmarks/test02/repeats.csv) · [首次运行的逐时水位](benchmarks/test02/simulated.csv) · [抵达时间与首峰](benchmarks/test02/metrics.json) · [几何、模型与评测口径](benchmarks/test02/METHOD.md)
-
-### 复现实验
+## Reproduce
 
 ```bash
 python benchmarks/reproduce.py --backend cuda
 ```
 
-脚本生成两组训练工况的独立粗细轨迹、重新拟合模型、重复执行留出工况，并从 SPHERIC 下载经过校验的实验数据。曲线、散点图和表格输出到 `runs/reproduction/report/`。已有官方 ZIP 可通过 `--archive PATH` 传入。首次编译、驱动版本和粒子邻居的累加顺序会影响耗时与数值结果。原始测量数据由 SPHERIC 提供。[实验说明与数据](https://www.spheric-sph.org/tests/test-02)
+The script integrates independent coarse/fine pairs at 0.44 m and 0.66 m, refits the correction, reruns the 0.55 m held-out case three times, and verifies the SHA-256 of the official SPHERIC archive before reading it. Output lands in `runs/reproduction/report/`. Pass `--archive PATH` to use a local copy.
 
-### 许可与来源
+## How it works
 
-项目使用 MIT 许可。WCSPH 时间步复用了 Mingrui Zhang 的 SPH_Taichi 代码，并保留上游 MIT 通知。当前版本交付自由液面水位预测。跨几何泛化、压力预测及 RSI 自动调参留待后续验证。[项目许可证](LICENSE) · [固定上游版本和改动](physicalai_engine/vendor/wcsph/UPSTREAM.md)
+- **Solver.** Weakly compressible SPH on a uniform lattice, FP32, cubic-spline kernel with support radius `2 × spacing`. Neighbour bins rebuild every substep; the acoustic timestep is rounded down onto the output grid. Outer tank walls use slip projection; the fixed obstacle is represented by solid particles.
+- **Features.** At each query location, sample cubic-kernel occupancy on a vertical line and extract five statistics: the 0.5 isosurface height, heights at the 0.30 and 0.70 thresholds, the column integral, and the highest local particle centre.
+- **Correction.** A standardized ridge regression predicts fine-minus-coarse height from those five features. Weights are shared across all query locations; dry neighbourhoods return zero.
+- **Coupling.** Output-only. The correction reads the current coarse frame and never feeds back into the integrator — the next step continues from unmodified particle state. This keeps the solver bit-identical whether the model is enabled or not.
+- **Training.** 0.44 m and 0.66 m reservoirs, two independently integrated spacings each, 35 query locations per frame. Target is the fine-spacing kernel height.
+
+The checkpoint is 742 bytes of JSON — five weights, five means, five scales, one bias. Inspect it directly: [`models/test02.json`](models/test02.json).
+
+## Limitations
+
+- **Interpolation, not extrapolation.** Training depths are 0.44 m and 0.66 m; the reported case is 0.55 m. No evidence yet for geometries, depths, or resolutions outside this range.
+- **Amplitude only, not phase.** The correction fixes height error but not timing. In the first run, the corrected curve shows a local peak at 0.525 s where the experiment peaks at 1.325 s. Early oscillations from the coarse solve survive.
+- **H4 gain is within noise.** 2.41 → 2.31 cm. Pooled improvement is driven almost entirely by H2 (8.21 → 5.84 cm). Report gauges separately before quoting a pooled number.
+- **One benchmark, one tank.** SPHERIC Test 02 only. Gate motion, air phase, surface tension, and experimental wall layers are all omitted from the tank model.
+- **Linear model.** Five-feature ridge regression, not a neural surrogate. It is cheap and inspectable; it is also bounded by what those five statistics can express.
+- **Timing varies.** First-compile cost, driver version, and GPU neighbour insertion order all shift wall time and trajectories. Treat the table as one machine's medians, not a spec.
+
+## Citation
+
+If you use this benchmark setup, cite the original experiment:
+
+```bibtex
+@techreport{kleefsman2005spheric,
+  title  = {A Volume-of-Fluid Based Simulation Method for Wave Impact Problems},
+  author = {Kleefsman, K. M. T. and Fekken, G. and Veldman, A. E. P. and Iwanowski, B. and Buchner, B.},
+  year   = {2005},
+  note   = {SPHERIC Test 02, MARIN}
+}
+```
+
+## Acknowledgments
+
+WCSPH kernels derive from Mingrui Zhang's MIT-licensed [SPH_Taichi](https://github.com/erizmr/SPH_Taichi/tree/b02e13a7ce4c4abda144d6d3aaf2a7697f0f72e2) at `b02e13a`. The upstream notice ships with the vendored files; pinned version and local changes are documented in [`UPSTREAM.md`](physicalai_engine/vendor/wcsph/UPSTREAM.md). Benchmark description by Issa and Violeau; measurements by SPHERIC and MARIN.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).

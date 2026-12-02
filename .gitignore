@@ -1,6 +1,6 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
-.venv/
+.venv*/
 runs/
 .DS_Store

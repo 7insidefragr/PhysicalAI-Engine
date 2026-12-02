@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "physicalai-engine"
-version = "0.1.0"
+version = "0.2.0"
 description = "Fast physical prediction with a GPU solver and learned output correction"
 requires-python = ">=3.9,<3.13"
 dependencies = ["numpy>=1.23,<2", "taichi>=1.7.3,<1.8"]
@@ -28,6 +28,7 @@ Issues = "https://github.com/7insidefragr/PhysicalAI-Engine/issues"
 
 [project.optional-dependencies]
 benchmark = ["matplotlib>=3.6,<4", "xlrd>=2,<3"]
+replay = ["scipy>=1.9,<2", "scikit-image>=0.20,<1", "pillow>=10.2", "imageio-ffmpeg>=0.5,<1"]
 
 [tool.setuptools.packages.find]
 include = ["physicalai_engine*"]

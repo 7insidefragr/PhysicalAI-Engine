@@ -1,0 +1,38 @@
+{
+  "kind": "occupancy_residual_v1",
+  "pitch": 0.025,
+  "shape": [
+    129,
+    40,
+    48
+  ],
+  "level": 0.5,
+  "features": [
+    "local",
+    "wide",
+    "wider",
+    "vertical_gradient",
+    "curvature",
+    "local_squared",
+    "wide_squared",
+    "local_times_wide"
+  ],
+  "weights": [
+    -0.020520007915159705,
+    0.20808225218075638,
+    0.1730486429147281,
+    0.547417148529359,
+    -0.26363586482633566,
+    -0.17192532462813512,
+    -0.020712938437951505,
+    -0.15103469337525033
+  ],
+  "ridge": 0.0002,
+  "training_voxels": 663552,
+  "training_depths": [
+    0.44,
+    0.66
+  ],
+  "coarse_spacing": 0.055,
+  "fine_spacing": 0.03667
+}

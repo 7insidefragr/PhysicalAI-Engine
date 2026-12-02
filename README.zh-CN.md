@@ -8,7 +8,13 @@
 [![Python 3.9–3.12](https://img.shields.io/badge/python-3.9--3.12-blue.svg)](pyproject.toml)
 [![Benchmark: SPHERIC Test 02](https://img.shields.io/badge/benchmark-SPHERIC%20Test%2002-informational.svg)](https://www.spheric-sph.org/tests/test-02)
 
-状态：`v0.1` —— 单一 benchmark、单一几何、留出水深插值。见[局限](#局限)。
+状态：`v0.2` —— 单一 benchmark、单一几何、留出水深插值。见[局限](#局限)。
+
+## 三维撞击回放
+
+[![同一物理时刻的粗 SPH、粗 SPH 加三维模型、细 SPH](benchmarks/test02/splash/impact.png)](https://raw.githubusercontent.com/7insidefragr/PhysicalAI-Engine/main/benchmarks/test02/splash/three-way.mp4)
+
+点击画面查看三栏同步回放，重点看物理时间 0.50–0.80 秒。中栏与左栏共用粗粒子轨迹，学习模型逐体素重建液面。CUDA 留出工况中，全程全槽相对细 SPH 的交并比从 0.8473 升至 0.8632，但撞击时段障碍物上方的交并比从 0.1260 降至 0.1229。下文的水位误差属于独立的探针模型。[三段回放、逐帧结果和复现命令](benchmarks/test02/splash/README.md)
 
 ![SPHERIC Test 02 的 H2 与 H4 水位：实验、粗解、细解、修正结果](benchmarks/test02/water-level.png)
 

@@ -8,7 +8,13 @@
 [![Python 3.9–3.12](https://img.shields.io/badge/python-3.9--3.12-blue.svg)](pyproject.toml)
 [![Benchmark: SPHERIC Test 02](https://img.shields.io/badge/benchmark-SPHERIC%20Test%2002-informational.svg)](https://www.spheric-sph.org/tests/test-02)
 
-Status: `v0.1` — single benchmark, single geometry, held-out depth interpolation. See [Limitations](#limitations).
+Status: `v0.2` — single benchmark, single geometry, held-out depth interpolation. See [Limitations](#limitations).
+
+## Replay the impact in 3-D
+
+[![Coarse SPH, coarse with learned volumetric correction, and fine SPH at the same physical time](benchmarks/test02/splash/impact.png)](https://raw.githubusercontent.com/7insidefragr/PhysicalAI-Engine/main/benchmarks/test02/splash/three-way.mp4)
+
+The centre panel reconstructs a 3-D liquid occupancy field from the same particles as the left. In the held-out CUDA run, whole-tank overlap with fine SPH rises from 0.8473 to 0.8632. Around the obstacle during impact (0.50–0.80 s), it falls from 0.1260 to 0.1229. The particle archive, checkpoint and replay CLI let you examine both results. [Videos, per-frame scores and reproduction instructions](benchmarks/test02/splash/README.md)
 
 ![SPHERIC Test 02 water level at H2 and H4: experiment, coarse, fine, corrected](benchmarks/test02/water-level.png)
 

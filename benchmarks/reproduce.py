@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def call(module, *args):
-    subprocess.run([sys.executable, "-m", f"sphpulse.{module}", *map(str, args)], check=True)
+    subprocess.run([sys.executable, "-m", f"physicalai_engine.{module}", *map(str, args)], check=True)
 
 
 def main():

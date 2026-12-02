@@ -1,6 +1,6 @@
-# SphPulse
+# PhysicalAI-Engine
 
-用 GPU 粗粒子仿真预测自由液面，再用可开关的局部模型修正水位。首版针对三维溃坝，提供可独立运行的 Taichi WCSPH、训练好的轻量权重，以及与 MARIN 实验水位的逐时对照。
+面向快速物理预测的开源引擎。首版预测三维溃坝后的自由液面水位：给定水深和探针位置，用 GPU 上的粗粒子仿真计算流动，再用轻量模型修正逐时水位。代码、权重和 MARIN 水槽实验对照均可复现。
 
 **第一次实测** · 在一张 RTX 4080 SUPER 上预测 2 秒物理过程，三个重复运行的中位耗时为 **5.50 秒**。在同一条粗轨迹上打开修正，H2、H4 合并水位误差的中位数从 **6.05 cm 降到 4.42 cm**。验证范围是同一座水槽中留出的 0.55 m 水深。
 
@@ -11,10 +11,10 @@
 使用 Python 3.9–3.12 和支持 CUDA 的 NVIDIA GPU。CPU 也可运行。以下命令从仓库根目录执行，建议先激活虚拟环境。
 
 ```bash
-git clone https://github.com/7insidefragr/SphPulse.git
-cd SphPulse
+git clone https://github.com/7insidefragr/PhysicalAI-Engine.git
+cd PhysicalAI-Engine
 python -m pip install ".[benchmark]"
-python -m sphpulse.run --backend cuda --model models/test02.json --out runs/prediction.npz
+python -m physicalai_engine.run --backend cuda --model models/test02.json --out runs/prediction.npz
 ```
 
 去掉 `--model models/test02.json` 即可运行普通核重建。改用 `--backend cpu` 可在没有 CUDA 的机器上运行。默认每 25 ms 输出一次，结果包含 81 个时刻和两个探针。读取最后一帧的预测水位：
@@ -60,4 +60,4 @@ python benchmarks/reproduce.py --backend cuda
 
 ### 许可与来源
 
-项目使用 MIT 许可。WCSPH 时间步复用了 Mingrui Zhang 的 SPH_Taichi 代码，并保留上游 MIT 通知。当前版本交付自由液面水位预测。跨几何泛化、压力预测及 RSI 自动调参留待后续验证。[项目许可证](LICENSE) · [固定上游版本和改动](sphpulse/vendor/wcsph/UPSTREAM.md)
+项目使用 MIT 许可。WCSPH 时间步复用了 Mingrui Zhang 的 SPH_Taichi 代码，并保留上游 MIT 通知。当前版本交付自由液面水位预测。跨几何泛化、压力预测及 RSI 自动调参留待后续验证。[项目许可证](LICENSE) · [固定上游版本和改动](physicalai_engine/vendor/wcsph/UPSTREAM.md)

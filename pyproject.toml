@@ -3,9 +3,9 @@ requires = ["setuptools>=67"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sphpulse"
+name = "physicalai-engine"
 version = "0.1.0"
-description = "Taichi WCSPH and learned local free-surface reconstruction"
+description = "Fast physical prediction with a GPU solver and learned output correction"
 requires-python = ">=3.9,<3.13"
 dependencies = ["numpy>=1.23,<2", "taichi>=1.7.3,<1.8"]
 license = {file = "LICENSE"}
@@ -15,7 +15,7 @@ readme = "README.md"
 benchmark = ["matplotlib>=3.6,<4", "xlrd>=2,<3"]
 
 [tool.setuptools.packages.find]
-include = ["sphpulse*"]
+include = ["physicalai_engine*", "sphpulse"]
 
 [tool.setuptools.package-data]
-"sphpulse.vendor.wcsph" = ["LICENSE.txt"]
+"physicalai_engine.vendor.wcsph" = ["LICENSE.txt"]

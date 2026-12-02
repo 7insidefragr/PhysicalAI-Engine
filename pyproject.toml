@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=67"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sphpulse"
+version = "0.1.0"
+description = "Taichi WCSPH and learned local free-surface reconstruction"
+requires-python = ">=3.9,<3.13"
+dependencies = ["numpy>=1.23,<2", "taichi>=1.7.3,<1.8"]
+license = {file = "LICENSE"}
+readme = "README.md"
+
+[project.optional-dependencies]
+benchmark = ["matplotlib>=3.6,<4", "xlrd>=2,<3"]
+
+[tool.setuptools.packages.find]
+include = ["sphpulse*"]
+
+[tool.setuptools.package-data]
+"sphpulse.vendor.wcsph" = ["LICENSE.txt"]

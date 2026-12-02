@@ -1,0 +1,17 @@
+{
+  "geometry": "spheric02",
+  "window": [
+    0.5,
+    0.8
+  ],
+  "interval": 0.025,
+  "model": "../../../../models/test02-volume.json",
+  "coarse_spacing": 0.055,
+  "fine_spacing": 0.03667,
+  "id": "regression-055",
+  "height": 0.55,
+  "backend": "cpu",
+  "observations": "../evidence/marin.json",
+  "coarse": "../windows/regression-coarse.npz",
+  "fine": "../windows/regression-fine.npz"
+}

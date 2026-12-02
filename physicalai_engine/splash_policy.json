@@ -1,0 +1,20 @@
+{
+  "version": "spheric02-v1",
+  "geometry": "spheric02",
+  "level": 0.5,
+  "model_sha256": "5e4725e7e63349d213edb7e6c935106c86fda5029f99b24c6f560988d6367064",
+  "coarse_spacing": 0.055,
+  "fine_spacing": 0.03667,
+  "depth_range": [
+    0.44,
+    0.66
+  ],
+  "reference_level": 0.5,
+  "case_gates": {
+    "min_frames": 3,
+    "min_tongue_recall": 0.65,
+    "min_impact_iou": 0.15,
+    "max_bridge": 0.05,
+    "min_droplet_recall": 0.8
+  }
+}

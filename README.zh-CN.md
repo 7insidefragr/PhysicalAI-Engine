@@ -10,6 +10,10 @@
 
 状态：`v0.2` —— 单一 benchmark、单一几何、留出水深插值。见[局限](#局限)。
 
+## 用配置运行新水深、自动校准水舌
+
+填一份工况配置即可求解、导出三维预测并查看诊断。离线校准共用一套阈值，先查开发和历史轨迹，再验证入选候选。首轮扫完撞击窗口的 13 帧和 10 档阈值，发现低阈值扩大了可见水舌的覆盖。四帧实验录像里的分离飞滴难以辨认，程序因此保留 0.50。独立的 0.60 m 工况已用冻结版本完成预测。[运行方法、粒子数据和结果](benchmarks/test02/calibration/README.md) · [本轮自动决策](benchmarks/test02/calibration/results/offline/decision.json)
+
 ## 三维撞击回放
 
 [![同一物理时刻的粗 SPH、粗 SPH 加三维模型、细 SPH](benchmarks/test02/splash/impact.png)](https://raw.githubusercontent.com/7insidefragr/PhysicalAI-Engine/main/benchmarks/test02/splash/three-way.mp4)

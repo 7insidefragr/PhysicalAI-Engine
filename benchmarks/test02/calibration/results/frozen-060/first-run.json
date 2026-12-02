@@ -1,0 +1,62 @@
+{
+  "case": "transfer-060",
+  "height": 0.6,
+  "backend": "cpu",
+  "geometry": "spheric02",
+  "status": "evaluated",
+  "policy": "spheric02-v1",
+  "physical": "insufficient_evidence",
+  "frames": 13,
+  "observed_frames": 0,
+  "summaries": {
+    "0.5": {
+      "corrected": {
+        "tank_iou": 0.9263060902993134,
+        "impact_iou": 0.26747195858498707,
+        "tongue_recall": null,
+        "tongue_recall_frames": 0,
+        "bridge": null,
+        "bridge_frames": 0,
+        "droplet_recall": null,
+        "droplet_recall_frames": 0,
+        "gap_fill": null,
+        "gap_fill_frames": 0,
+        "visible_tongue_support": null,
+        "visible_tongue_support_frames": 0
+      }
+    }
+  },
+  "registration": "absent",
+  "reference": null,
+  "registration_landmark_fit_rms_px": null,
+  "input_sha256": {
+    "coarse": "3c611a1199dabe47a10a972e54eca5f7e152f1fe0fafaa191b862176c860efb7",
+    "fine": "c262de9b95d4422445541b724a94017962c1a0f064b4bc3f83a3b1f90e4c4f42"
+  },
+  "model_sha256": "5e4725e7e63349d213edb7e6c935106c86fda5029f99b24c6f560988d6367064",
+  "timing": {
+    "reconstruction_s": 0.26947691199999113,
+    "diagnosis_s": 0.032978418000006116,
+    "video_render_s": 0.0,
+    "coarse": {
+      "source": "generated",
+      "solve_s": 4.026461085999999,
+      "frame_compression_s": 0.025317830999997848,
+      "simulation_total_s": 4.3815078750000005
+    },
+    "fine": {
+      "source": "generated",
+      "solve_s": 14.469739001000006,
+      "frame_compression_s": 0.09348475100000275,
+      "simulation_total_s": 14.768086583000002
+    }
+  },
+  "numerical": "fine_reference_available",
+  "observations_sha256": null,
+  "checks": {
+    "physical_projection": "insufficient_evidence",
+    "numerical_overlap": "pass",
+    "visible_tongue": "unknown",
+    "separated_droplets": "unknown"
+  }
+}

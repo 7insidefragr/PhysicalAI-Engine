@@ -10,6 +10,10 @@
 
 Status: `v0.2` — single benchmark, single geometry, held-out depth interpolation. See [Limitations](#limitations).
 
+## Run a new water depth or calibrate the splash
+
+A case configuration runs the frozen solver and 3-D correction, exports the predicted liquid volume and reports which checks have evidence. The offline calibration command tests shared surface thresholds on development and regression trajectories before considering an independent depth. In the first 13-frame impact window, both CPU and CUDA reconstructions covered more of the visible plume at low thresholds. Four experimental frames left droplet separation unresolved, so the program kept 0.50. [Commands, published inputs and results](benchmarks/test02/calibration/README.md) · [Machine decision](benchmarks/test02/calibration/results/offline/decision.json)
+
 ## Replay the impact in 3-D
 
 [![Coarse SPH, coarse with learned volumetric correction, and fine SPH at the same physical time](benchmarks/test02/splash/impact.png)](https://raw.githubusercontent.com/7insidefragr/PhysicalAI-Engine/main/benchmarks/test02/splash/three-way.mp4)

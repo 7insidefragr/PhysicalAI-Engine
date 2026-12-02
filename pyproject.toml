@@ -34,4 +34,5 @@ replay = ["scipy>=1.9,<2", "scikit-image>=0.20,<1", "pillow>=10.2", "imageio-ffm
 include = ["physicalai_engine*"]
 
 [tool.setuptools.package-data]
+physicalai_engine = ["splash_policy.json"]
 "physicalai_engine.vendor.wcsph" = ["LICENSE.txt"]

@@ -1,0 +1,36 @@
+{
+  "development": [
+    "cases/dev.json"
+  ],
+  "regression": [
+    "cases/regression.json"
+  ],
+  "holdout": [
+    "cases/holdout.json"
+  ],
+  "levels": [
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    0.25,
+    0.3,
+    0.35,
+    0.4,
+    0.45,
+    0.5
+  ],
+  "gates": {
+    "min_frames": 3,
+    "min_gain": 0.05,
+    "max_frame_loss": 0.03,
+    "max_bridge": 0.05,
+    "min_droplet_recall": 0.8,
+    "min_tongue_recall": 0.65,
+    "max_iou_loss": 0.02,
+    "min_holdout_impact_iou": 0.15,
+    "backend_iou_tolerance": 0.1,
+    "backend_tip_tolerance_m": 0.075,
+    "backend_missing_fraction": 0.25
+  }
+}

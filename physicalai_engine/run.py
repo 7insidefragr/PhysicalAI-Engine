@@ -41,14 +41,21 @@ def simulate(backend, spacing, height, duration, interval, output, model_path=No
     model_seconds = 0.
     times = np.arange(frames + 1) * interval
     writer = record(trajectory, times, tank, spacing, height, backend) if trajectory else nullcontext()
+    stepping_s = 0.0
+    export_s = 0.0
     with writer as emit:
         for frame in range(frames + 1):
+            tick = time.perf_counter()
             if frame:
                 for _ in range(per_frame):
                     tank.step()
             points = tank.x.to_numpy()[:tank.nwater]
+            # to_numpy synchronizes device work. Charge the readback to stepping.
+            stepping_s += time.perf_counter() - tick
             if emit is not None:
+                tick = time.perf_counter()
                 emit(frame, points)
+                export_s += time.perf_counter() - tick
             features = sample_surface(points, spacing, tank.volume, probes)
             records.append(features)
             tick = time.perf_counter()
@@ -60,6 +67,7 @@ def simulate(backend, spacing, height, duration, interval, output, model_path=No
     output.parent.mkdir(exist_ok=True, parents=True)
     np.savez_compressed(output, features=records, water_level=output_height, time=times,
                         probes=probes, spacing=spacing, height=height, dt=dt, steps=frames*per_frame,
+                        step_and_readback_s=stepping_s, frame_compression_s=export_s,
                         seconds=seconds, model_seconds=model_seconds, backend=backend,
                         nwater=tank.nwater, model=Path(model_path).name if model else "off")
     print(json.dumps(dict(seconds=seconds, fluid_particles=tank.nwater, steps=frames*per_frame)))

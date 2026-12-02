@@ -25,6 +25,8 @@ The official MARIN comparison movie displays simulation time in the left panel a
 
 One fine particle can travel much higher than the principal body of water. The highest raw fine particle in this CUDA run reached 4.87 m; two were above 4 m in that frame. All exported coordinates retain their full height. The liquid-field grid covers only the lower 1.20 m. The raw particle movie also includes an all-height inset. The CSV records the maximum and the number of particles above the crop in each frame.
 
+The [0.60 s fine-particle cross-section](section/README.md) shows the continuous training target alongside the 0.30 and 0.50 contours. The original particle frame and three-dimensional connectivity counts are included for independent inspection.
+
 ## Run and replay
 
 Install from the checkout with Python 3.9–3.12.

@@ -1,10 +1,11 @@
+**English** | [简体中文](README.zh-CN.md)
+
 # PhysicalAI-Engine
 
 **A GPU WCSPH solver with a learned output correction for free-surface prediction.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.9–3.12](https://img.shields.io/badge/python-3.9--3.12-blue.svg)](pyproject.toml)
-[![Taichi 1.7](https://img.shields.io/badge/taichi-1.7-6f42c1.svg)](https://www.taichi-lang.org/)
 [![Benchmark: SPHERIC Test 02](https://img.shields.io/badge/benchmark-SPHERIC%20Test%2002-informational.svg)](https://www.spheric-sph.org/tests/test-02)
 
 Status: `v0.1` — single benchmark, single geometry, held-out depth interpolation. See [Limitations](#limitations).
@@ -20,15 +21,15 @@ Status: `v0.1` — single benchmark, single geometry, held-out depth interpolati
 | Method | Particles | Wall time | H2 RMSE | H4 RMSE | Pooled RMSE |
 |---|---:|---:|---:|---:|---:|
 | Coarse SPH, 55 mm | 3,960 | 5.27 s | 8.21 cm | 2.41 cm | 6.05 cm |
-| Coarse SPH + correction | 3,960 | 5.50 s | **5.84 cm** | 2.31 cm | **4.42 cm** |
+| Coarse SPH + correction | 3,960 | 5.50 s | 5.84 cm | 2.31 cm | 4.42 cm |
 | Cost control, 53 mm | 4,370 | 6.25 s | 7.55 cm | 2.47 cm | 5.71 cm |
 | Fine SPH, 36.67 mm | 13,365 | 8.45 s | 5.01 cm | 1.85 cm | 3.78 cm |
 
 Reading the table:
 
 - The correction costs **+0.23 s** and cuts pooled RMSE by **27%**.
-- It **dominates the 53 mm cost control**: **0.75 s faster** and **1.29 cm more accurate**.
-- Fine SPH remains **0.64 cm more accurate** for **+2.95 s**. The tradeoff is real, not a clean win.
+- It dominates the 53 mm cost control: **0.75 s** faster and **1.29 cm** more accurate.
+- Fine SPH stays **0.64 cm** more accurate for **+2.95 s**. A real tradeoff, not a clean win.
 
 Raw per-run data: [`repeats.csv`](benchmarks/test02/repeats.csv) · [`metrics.json`](benchmarks/test02/metrics.json) · [`simulated.csv`](benchmarks/test02/simulated.csv) · protocol in [`METHOD.md`](benchmarks/test02/METHOD.md)
 
@@ -38,7 +39,7 @@ Raw per-run data: [`repeats.csv`](benchmarks/test02/repeats.csv) · [`metrics.js
 
 ## Install
 
-Python 3.9–3.12. CUDA backend needs an NVIDIA GPU; CPU backend works without one.
+Python 3.9–3.12. The CUDA backend needs an NVIDIA GPU; the CPU backend works without one.
 
 ```bash
 git clone https://github.com/7insidefragr/PhysicalAI-Engine.git
@@ -46,7 +47,7 @@ cd PhysicalAI-Engine
 python -m pip install ".[benchmark]"
 ```
 
-Dependencies: `numpy>=1.23,<2`, `taichi>=1.7.3,<1.8`. The `benchmark` extra adds `matplotlib` and `xlrd` for plotting and reading the SPHERIC workbook.
+Dependencies are declared in [`pyproject.toml`](pyproject.toml). The `benchmark` extra adds `matplotlib` and `xlrd` for plotting and for reading the SPHERIC workbook.
 
 ## Quickstart
 
@@ -99,7 +100,7 @@ The checkpoint is 742 bytes of JSON — five weights, five means, five scales, o
 - **H4 gain is within noise.** 2.41 → 2.31 cm. Pooled improvement is driven almost entirely by H2 (8.21 → 5.84 cm). Report gauges separately before quoting a pooled number.
 - **One benchmark, one tank.** SPHERIC Test 02 only. Gate motion, air phase, surface tension, and experimental wall layers are all omitted from the tank model.
 - **Linear model.** Five-feature ridge regression, not a neural surrogate. It is cheap and inspectable; it is also bounded by what those five statistics can express.
-- **Timing varies.** First-compile cost, driver version, and GPU neighbour insertion order all shift wall time and trajectories. Treat the table as one machine's medians, not a spec.
+- **Timing varies.** First-compile cost, driver version, and particle insertion order all shift wall time and trajectories. Treat the table as one machine's medians, not a spec.
 
 ## Citation
 
@@ -116,7 +117,7 @@ If you use this benchmark setup, cite the original experiment:
 
 ## Acknowledgments
 
-WCSPH kernels derive from Mingrui Zhang's MIT-licensed [SPH_Taichi](https://github.com/erizmr/SPH_Taichi/tree/b02e13a7ce4c4abda144d6d3aaf2a7697f0f72e2) at `b02e13a`. The upstream notice ships with the vendored files; pinned version and local changes are documented in [`UPSTREAM.md`](physicalai_engine/vendor/wcsph/UPSTREAM.md). Benchmark description by Issa and Violeau; measurements by SPHERIC and MARIN.
+The WCSPH kernels derive from Mingrui Zhang's MIT-licensed [SPH_Taichi](https://github.com/erizmr/SPH_Taichi/tree/b02e13a7ce4c4abda144d6d3aaf2a7697f0f72e2) at `b02e13a`. The upstream notice ships with the vendored files; pinned version and local changes are documented in [`UPSTREAM.md`](physicalai_engine/vendor/wcsph/UPSTREAM.md). Benchmark description by Issa and Violeau; measurements by SPHERIC and MARIN.
 
 ## License
 

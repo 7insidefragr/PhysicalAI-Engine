@@ -1,7 +1,8 @@
-"""Checks that the published numbers, the raw runs and the README agree.
+"""Checks that the published numbers, the raw runs and the READMEs agree.
 
 The benchmark table in README.md is a claim. These tests derive every cell from
-benchmarks/test02/repeats.csv, so a stale or hand-edited table fails CI.
+benchmarks/test02/repeats.csv, so a stale or hand-edited table fails CI. Both the
+English and the Chinese README are checked, so a translation cannot drift.
 """
 import csv
 import json
@@ -12,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TEST02 = ROOT / "benchmarks" / "test02"
 README = ROOT / "README.md"
+READMES = {"en": ROOT / "README.md", "zh": ROOT / "README.zh-CN.md"}
 
 # README row label -> (repeats.csv method, particle count)
 ROWS = {
@@ -33,6 +35,10 @@ def load_metrics():
 
 def load_readme():
     return README.read_text(encoding="utf-8")
+
+
+def readme_texts():
+    return {name: path.read_text(encoding="utf-8") for name, path in READMES.items()}
 
 
 def medians(rows, method):
@@ -80,12 +86,11 @@ class ReadmeSyncTest(unittest.TestCase):
     def test_every_table_cell_is_the_median_of_three_runs(self):
         for label, (method, particles) in ROWS.items():
             med = medians(self.rows, method)
-            with self.subTest(row=label):
-                self.assertIn(f"| {label} | {particles:,} |", self.readme)
-                self.assertIn(f"{med['seconds']:.2f} s", self.readme)
-                self.assertIn(f"{med['h2']:.2f} cm", self.readme)
-                self.assertIn(f"{med['h4']:.2f} cm", self.readme)
-                self.assertIn(f"{med['pooled']:.2f} cm", self.readme)
+            row = (f"| {particles:,} | {med['seconds']:.2f} s | {med['h2']:.2f} cm "
+                   f"| {med['h4']:.2f} cm | {med['pooled']:.2f} cm |")
+            for name, text in readme_texts().items():
+                with self.subTest(readme=name, row=label):
+                    self.assertIn(row, text)
 
     def test_derived_claims_hold(self):
         coarse = medians(self.rows, "Coarse")
@@ -94,21 +99,50 @@ class ReadmeSyncTest(unittest.TestCase):
         fine = medians(self.rows, "Fine")
 
         saved = (coarse["pooled"] - fixed["pooled"]) / coarse["pooled"] * 100
-        self.assertIn(f"**{saved:.0f}%**", self.readme)
-
-        self.assertIn(f"**+{fixed['seconds'] - coarse['seconds']:.2f} s**", self.readme)
-        self.assertIn(f"**{control['seconds'] - fixed['seconds']:.2f} s faster**", self.readme)
-        self.assertIn(f"{control['pooled'] - fixed['pooled']:.2f} cm more accurate**", self.readme)
-        self.assertIn(f"**{fixed['pooled'] - fine['pooled']:.2f} cm more accurate**", self.readme)
-        self.assertIn(f"**+{fine['seconds'] - fixed['seconds']:.2f} s**", self.readme)
+        claims = [
+            f"**{saved:.0f}%**",
+            f"**+{fixed['seconds'] - coarse['seconds']:.2f} s**",
+            f"**{control['seconds'] - fixed['seconds']:.2f} s**",
+            f"**{control['pooled'] - fixed['pooled']:.2f} cm**",
+            f"**{fixed['pooled'] - fine['pooled']:.2f} cm**",
+            f"**+{fine['seconds'] - fixed['seconds']:.2f} s**",
+        ]
+        for name, text in readme_texts().items():
+            for claim in claims:
+                with self.subTest(readme=name, claim=claim):
+                    self.assertIn(claim, text)
 
     def test_readme_links_resolve(self):
         import re
-        for target in re.findall(r"\]\(([^)#][^)]*)\)", self.readme):
-            if target.startswith(("http://", "https://")):
-                continue
-            with self.subTest(link=target):
-                self.assertTrue((ROOT / target).exists(), target)
+        for name, text in readme_texts().items():
+            for target in re.findall(r"\]\(([^)#][^)]*)\)", text):
+                if target.startswith(("http://", "https://")):
+                    continue
+                with self.subTest(readme=name, link=target):
+                    self.assertTrue((ROOT / target).exists(), target)
+
+    def test_language_switcher_is_wired_both_ways(self):
+        texts = readme_texts()
+        self.assertIn("[简体中文](README.zh-CN.md)", texts["en"])
+        self.assertIn("[English](README.md)", texts["zh"])
+
+    def test_translations_have_matching_sections(self):
+        import re
+        texts = readme_texts()
+        english = re.findall(r"^## (.+)$", texts["en"], re.M)
+        chinese = re.findall(r"^## (.+)$", texts["zh"], re.M)
+        self.assertEqual(len(english), len(chinese), (english, chinese))
+        self.assertGreaterEqual(len(english), 8)
+
+    def test_chinese_version_is_not_a_stub(self):
+        texts = readme_texts()
+        self.assertGreater(len(texts["zh"].encode()), 0.5 * len(texts["en"].encode()))
+
+    def test_framework_badge_is_not_advertised(self):
+        # The stack is deliberately not promoted on the landing page.
+        for name, text in readme_texts().items():
+            with self.subTest(readme=name):
+                self.assertNotIn("img.shields.io/badge/taichi", text.lower())
 
 
 class CheckpointTest(unittest.TestCase):

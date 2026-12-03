@@ -1,0 +1,46 @@
+{
+  "status": "valid",
+  "utc": "2026-12-03T14:08:13.096617+00:00",
+  "action": {
+    "action": "trial",
+    "parameter": "fluid_mm",
+    "value": 30.0,
+    "evidence_id": "Q1",
+    "path": [
+      "value",
+      "volume_mae_L"
+    ],
+    "observed": 2.61109,
+    "observation": "The mean absolute error in litres of raw particle water volume inside the objective region over the 13 evaluation frames is 2.61109 L.",
+    "hypothesis": "Reducing the fluid resolution from 36.67 mm to 30.0 mm may improve spatial agreement by allowing finer detail representation.",
+    "prediction": {
+      "metric": "mae_change_L",
+      "direction": "decrease",
+      "expected_delta": -0.15109
+    },
+    "physical_prediction": {
+      "quantity": "mean_water_volume_L",
+      "region_m": [
+        [
+          0.84,
+          0,
+          0.16
+        ],
+        [
+          1.4,
+          1,
+          0.65
+        ]
+      ],
+      "window_s": [
+        0.5,
+        0.8
+      ],
+      "comparison": "candidate_minus_baseline",
+      "direction": "decrease"
+    }
+  },
+  "evidence_calls": 3,
+  "automatic_repairs": 1,
+  "model_invocation_sha256": "cb2dd01dff7a8c2af3cd3eb1e22ea597cc92b969c6f4dc8675d71d708e9e8f89"
+}

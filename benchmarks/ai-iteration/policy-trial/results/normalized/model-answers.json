@@ -1,0 +1,32 @@
+[
+  {
+    "turn": "turn-01",
+    "utc": "2026-12-03T14:07:59.282319+00:00",
+    "answer": "QUERY {\"action\":\"query\",\"tool\":\"metrics\",\"args\":{\"window_s\":[0.5, 0.8],\"region_m\":[[0.84, 0, 0.16], [1.4, 1, 0.65]]}}",
+    "generated_tokens": 58
+  },
+  {
+    "turn": "turn-02",
+    "utc": "2026-12-03T14:08:01.918426+00:00",
+    "answer": "QUERY {\"action\":\"query\",\"tool\":\"partition\",\"args\":{\"axis\":\"x\",\"bins\":3,\"region\":[[0.84, 0, 0.16], [1.4, 1, 0.65]]}}",
+    "generated_tokens": 53
+  },
+  {
+    "turn": "turn-03",
+    "utc": "2026-12-03T14:08:03.868471+00:00",
+    "answer": "QUERY {\"action\":\"query\",\"tool\":\"exchange\",\"args\":{\"window\":[0.5,0.8],\"region\":[[0.84,0,0.16],[1.4,1,0.65]]}}",
+    "generated_tokens": 50
+  },
+  {
+    "turn": "turn-04",
+    "utc": "2026-12-03T14:08:05.849335+00:00",
+    "answer": "QUERY {\"action\":\"query\",\"tool\":\"velocity\",\"args\":{\"window\":[0.5,0.8],\"region\":[[0.84,0,0.16],[1.4,1,0.65]]}}",
+    "generated_tokens": 50
+  },
+  {
+    "turn": "turn-05",
+    "utc": "2026-12-03T14:08:13.095742+00:00",
+    "answer": "TRIAL {\"action\":\"trial\",\"parameter\":\"fluid_mm\",\"value\":30.0,\"evidence_id\":\"Q1\",\"path\":[\"value\",\"volume_mae_L\"],\"observed\":2.61109,\"observation\":\"The mean absolute error in litres of raw particle water volume inside the objective region over the 13 evaluation frames is 2.61109 L.\",\"hypothesis\":\"Reducing the fluid resolution from 36.67 mm to 30.0 mm may improve spatial agreement by allowing finer detail representation.\",\"prediction\":{\"metric\":\"mae_change_L\",\"direction\":\"decrease\",\"expected_delta\":-0.15109},\"physical_prediction\":{\"quantity\":\"mean_water_volume_L\",\"region_m\":[[0.84,0,0.16],[1.4,1,0.65]],\"window_s\":[0.5,0.8],\"comparison\":\"candidate_minus_baseline\",\"direction\":\"decrease\"}}",
+    "generated_tokens": 201
+  }
+]

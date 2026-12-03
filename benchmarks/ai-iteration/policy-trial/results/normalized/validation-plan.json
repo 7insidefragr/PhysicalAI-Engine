@@ -1,0 +1,32 @@
+{
+  "labels": {
+    "ai": "fixed",
+    "fixed": "fixed"
+  },
+  "settings": {
+    "baseline": {
+      "fluid_mm": 36.67,
+      "solid_mm": 55.0,
+      "steps_per_frame": 134
+    },
+    "reference": {
+      "fluid_mm": 24.44,
+      "solid_mm": 24.44,
+      "steps_per_frame": 134
+    },
+    "fixed": {
+      "fluid_mm": 30.0,
+      "solid_mm": 55.0,
+      "steps_per_frame": 134
+    }
+  },
+  "order": [
+    "baseline1",
+    "fixed1",
+    "reference1",
+    "reference2",
+    "fixed2",
+    "baseline2"
+  ],
+  "proposal_sha256": "5b3c0d50480c9effb55a1faf0df79e0399af6b382177928fcb06617d8a17fbb3"
+}

@@ -1,0 +1,363 @@
+{
+  "archive_sha256": "268422f771db7947992d10322732d0bb1f57765298af331655bd87adb0b5486c",
+  "archive_bytes": 220128429,
+  "attempts": [
+    {
+      "attempt": "original",
+      "status": "ai_protocol_failure",
+      "proposal_status": "protocol_failure",
+      "evidence_calls": 1,
+      "format_repairs": 2,
+      "ai_label": "baseline",
+      "action": {
+        "action": "keep"
+      },
+      "total_wall_s": 167.37276370008476,
+      "advisor_wall_s": 80.6044798999792,
+      "validation_restarts": 6,
+      "policies": {
+        "baseline": {
+          "qualifies": false,
+          "relative_pass": false,
+          "solve_s": [
+            5.209887000382878,
+            4.884664099430665
+          ],
+          "iou": [
+            0.37662033421833513,
+            0.3950861115500079,
+            0.3860444041685546,
+            0.4076569678407351
+          ],
+          "mae": [
+            4.167161809464255,
+            3.6360175412663276,
+            3.6595503098527553,
+            3.1279685257831673
+          ],
+          "gain": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mae_change": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fixed": {
+          "qualifies": true,
+          "relative_pass": true,
+          "solve_s": [
+            4.944563500117511,
+            5.222101099905558
+          ],
+          "iou": [
+            0.46964084393622163,
+            0.49212309199249044,
+            0.4923849510167119,
+            0.49880313660751135
+          ],
+          "mae": [
+            1.7215877195974758,
+            1.1900059355278871,
+            1.7090207743476036,
+            1.1774389902780151
+          ],
+          "gain": [
+            0.0930205097178865,
+            0.09703698044248255,
+            0.1063405468481573,
+            0.09114616876677628
+          ],
+          "mae_change": [
+            -2.445574089866779,
+            -2.4460116057384402,
+            -1.9505295355051517,
+            -1.9505295355051522
+          ]
+        }
+      },
+      "physical_prediction": null,
+      "metric_prediction": null
+    },
+    {
+      "attempt": "compact",
+      "status": "ai_protocol_failure",
+      "proposal_status": "protocol_failure",
+      "evidence_calls": 0,
+      "format_repairs": 2,
+      "ai_label": "baseline",
+      "action": {
+        "action": "keep"
+      },
+      "total_wall_s": 102.23761879990343,
+      "advisor_wall_s": 31.92826439999044,
+      "validation_restarts": 6,
+      "policies": {
+        "baseline": {
+          "qualifies": false,
+          "relative_pass": false,
+          "solve_s": [
+            4.714880099869333,
+            4.645233000162989
+          ],
+          "iou": [
+            0.3978616924476797,
+            0.3745155789800031,
+            0.43287231603881715,
+            0.4039822664696274
+          ],
+          "mae": [
+            3.272074152405866,
+            2.939552781094252,
+            3.8980011143328275,
+            3.5654797430212133
+          ],
+          "gain": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mae_change": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fixed": {
+          "qualifies": true,
+          "relative_pass": true,
+          "solve_s": [
+            4.213262400240637,
+            4.71578560047783
+          ],
+          "iou": [
+            0.48311525503408287,
+            0.4775066872011024,
+            0.4924864446165763,
+            0.4692569438949118
+          ],
+          "mae": [
+            2.233439399624764,
+            1.920773801807948,
+            1.9800060037523433,
+            1.7114084939450789
+          ],
+          "gain": [
+            0.08525356258640315,
+            0.1029911082210993,
+            0.05961412857775916,
+            0.06527467742528437
+          ],
+          "mae_change": [
+            -1.038634752781102,
+            -1.0187789792863038,
+            -1.9179951105804842,
+            -1.8540712490761344
+          ]
+        }
+      },
+      "physical_prediction": null,
+      "metric_prediction": null
+    },
+    {
+      "attempt": "normalized",
+      "status": "same_configuration",
+      "proposal_status": "valid",
+      "evidence_calls": 3,
+      "format_repairs": 1,
+      "ai_label": "fixed",
+      "action": {
+        "action": "trial",
+        "parameter": "fluid_mm",
+        "value": 30.0,
+        "evidence_id": "Q1",
+        "path": [
+          "value",
+          "volume_mae_L"
+        ],
+        "observed": 2.61109,
+        "observation": "The mean absolute error in litres of raw particle water volume inside the objective region over the 13 evaluation frames is 2.61109 L.",
+        "hypothesis": "Reducing the fluid resolution from 36.67 mm to 30.0 mm may improve spatial agreement by allowing finer detail representation.",
+        "prediction": {
+          "metric": "mae_change_L",
+          "direction": "decrease",
+          "expected_delta": -0.15109
+        },
+        "physical_prediction": {
+          "quantity": "mean_water_volume_L",
+          "region_m": [
+            [
+              0.84,
+              0,
+              0.16
+            ],
+            [
+              1.4,
+              1,
+              0.65
+            ]
+          ],
+          "window_s": [
+            0.5,
+            0.8
+          ],
+          "comparison": "candidate_minus_baseline",
+          "direction": "decrease"
+        }
+      },
+      "total_wall_s": 102.13724070007447,
+      "advisor_wall_s": 32.20218299992848,
+      "validation_restarts": 6,
+      "policies": {
+        "baseline": {
+          "qualifies": false,
+          "relative_pass": false,
+          "solve_s": [
+            4.571729799499735,
+            4.843789700069465
+          ],
+          "iou": [
+            0.40578558372407214,
+            0.40582106829832976,
+            0.40189489027451614,
+            0.38288138412909667
+          ],
+          "mae": [
+            3.63648298368299,
+            3.133176826425613,
+            3.771135474823287,
+            3.3764077245248036
+          ],
+          "gain": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mae_change": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fixed": {
+          "qualifies": true,
+          "relative_pass": true,
+          "solve_s": [
+            4.175571999512613,
+            4.474231199477799
+          ],
+          "iou": [
+            0.4680629112502006,
+            0.47162557459256166,
+            0.4830394559974698,
+            0.45964940625252443
+          ],
+          "mae": [
+            2.481720347944739,
+            1.9784141906873611,
+            2.161263244073001,
+            1.6579570868156233
+          ],
+          "gain": [
+            0.06227732752612847,
+            0.0658045062942319,
+            0.08114456572295364,
+            0.07676802212342776
+          ],
+          "mae_change": [
+            -1.1547626357382512,
+            -1.1547626357382519,
+            -1.6098722307502862,
+            -1.7184506377091804
+          ]
+        }
+      },
+      "physical_prediction": {
+        "claim": {
+          "quantity": "mean_water_volume_L",
+          "region_m": [
+            [
+              0.84,
+              0,
+              0.16
+            ],
+            [
+              1.4,
+              1,
+              0.65
+            ]
+          ],
+          "window_s": [
+            0.5,
+            0.8
+          ],
+          "comparison": "candidate_minus_baseline",
+          "direction": "decrease"
+        },
+        "frame_times_s": [
+          0.5,
+          0.525,
+          0.55,
+          0.575,
+          0.6,
+          0.625,
+          0.65,
+          0.675,
+          0.7,
+          0.725,
+          0.75,
+          0.775,
+          0.8
+        ],
+        "tolerance_L": 0.01,
+        "repeats": [
+          {
+            "restart": 1,
+            "baseline_L": 23.815757575757576,
+            "candidate_L": 24.97052021149583,
+            "delta_L": 1.1547626357382548,
+            "observed_direction": "increase",
+            "matches": false
+          },
+          {
+            "restart": 2,
+            "baseline_L": 23.716525252525255,
+            "candidate_L": 25.29097731536757,
+            "delta_L": 1.5744520628423153,
+            "observed_direction": "increase",
+            "matches": false
+          }
+        ],
+        "status": "failed"
+      },
+      "metric_prediction": {
+        "claim": {
+          "metric": "mae_change_L",
+          "direction": "decrease",
+          "expected_delta": -0.15109
+        },
+        "observed_deltas": [
+          -1.1547626357382512,
+          -1.1547626357382519,
+          -1.6098722307502862,
+          -1.7184506377091804
+        ],
+        "direction_matches": [
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    }
+  ]
+}

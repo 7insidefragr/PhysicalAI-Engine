@@ -1,0 +1,10 @@
+{
+  "case": "central-gap-054",
+  "comparison": "ai_protocol_failure",
+  "validation_restarts": 6,
+  "queries_replayed": [
+    "Q1"
+  ],
+  "reproduced_full_decision": true,
+  "proposal_sha256": "4b7023ed54593986fe3fbc8b25ed7ae68a81c679e8188b16eadd7ae3099edc09"
+}

@@ -1,0 +1,867 @@
+{
+  "case": "central-gap-054",
+  "scope": "Development-only comparison of offline selection policies against numerical references.",
+  "comparison": "ai_protocol_failure",
+  "policy_labels": {
+    "ai": "baseline",
+    "fixed": "fixed"
+  },
+  "settings": {
+    "baseline": {
+      "settings": {
+        "fluid_mm": 36.67,
+        "solid_mm": 55.0,
+        "steps_per_frame": 134
+      },
+      "pairs": [
+        {
+          "restart": 1,
+          "reference": 1,
+          "iou": 0.37662033421833513,
+          "volume_mae_L": 4.167161809464255,
+          "frames": [
+            {
+              "t_s": 0.5,
+              "intersection": 95,
+              "union": 415,
+              "test_L": 17.514505050505054,
+              "reference_L": 18.143904212860313
+            },
+            {
+              "t_s": 0.525,
+              "intersection": 91,
+              "union": 442,
+              "test_L": 18.804525252525256,
+              "reference_L": 19.893600000000006
+            },
+            {
+              "t_s": 0.55,
+              "intersection": 112,
+              "union": 507,
+              "test_L": 19.697616161616168,
+              "reference_L": 21.27571263858094
+            },
+            {
+              "t_s": 0.575,
+              "intersection": 132,
+              "union": 536,
+              "test_L": 20.243393939393943,
+              "reference_L": 22.20202217294901
+            },
+            {
+              "t_s": 0.6,
+              "intersection": 162,
+              "union": 675,
+              "test_L": 20.49147474747475,
+              "reference_L": 23.334178270509987
+            },
+            {
+              "t_s": 0.625,
+              "intersection": 233,
+              "union": 796,
+              "test_L": 21.533414141414145,
+              "reference_L": 24.745697560975618
+            },
+            {
+              "t_s": 0.65,
+              "intersection": 338,
+              "union": 953,
+              "test_L": 22.178424242424246,
+              "reference_L": 26.62772328159646
+            },
+            {
+              "t_s": 0.675,
+              "intersection": 381,
+              "union": 1097,
+              "test_L": 23.518060606060608,
+              "reference_L": 28.83322217294901
+            },
+            {
+              "t_s": 0.7,
+              "intersection": 409,
+              "union": 1196,
+              "test_L": 24.16307070707071,
+              "reference_L": 30.729951219512206
+            },
+            {
+              "t_s": 0.725,
+              "intersection": 531,
+              "union": 1313,
+              "test_L": 25.65155555555556,
+              "reference_L": 32.773713525498906
+            },
+            {
+              "t_s": 0.75,
+              "intersection": 621,
+              "union": 1473,
+              "test_L": 27.83466666666667,
+              "reference_L": 34.37637605321509
+            },
+            {
+              "t_s": 0.775,
+              "intersection": 780,
+              "union": 1604,
+              "test_L": 30.613171717171724,
+              "reference_L": 36.905348115299354
+            },
+            {
+              "t_s": 0.8,
+              "intersection": 938,
+              "union": 1799,
+              "test_L": 32.697050505050505,
+              "reference_L": 39.27258359201775
+            }
+          ],
+          "iou_gain": 0.0,
+          "mae_change_L": 0.0
+        },
+        {
+          "restart": 1,
+          "reference": 2,
+          "iou": 0.3950861115500079,
+          "volume_mae_L": 3.6360175412663276,
+          "frames": [
+            {
+              "t_s": 0.5,
+              "intersection": 48,
+              "union": 382,
+              "test_L": 17.514505050505054,
+              "reference_L": 17.511661197339254
+            },
+            {
+              "t_s": 0.525,
+              "intersection": 62,
+              "union": 402,
+              "test_L": 18.804525252525256,
+              "reference_L": 18.952587139689587
+            },
+            {
+              "t_s": 0.55,
+              "intersection": 109,
+              "union": 483,
+              "test_L": 19.697616161616168,
+              "reference_L": 20.05533658536586
+            },
+            {
+              "t_s": 0.575,
+              "intersection": 139,
+              "union": 541,
+              "test_L": 20.243393939393943,
+              "reference_L": 21.055162749445685
+            },
+            {
+              "t_s": 0.6,
+              "intersection": 211,
+              "union": 689,
+              "test_L": 20.49147474747475,
+              "reference_L": 22.378462084257215
+            },
+            {
+              "t_s": 0.625,
+              "intersection": 229,
+              "union": 768,
+              "test_L": 21.533414141414145,
+              "reference_L": 23.745871396895797
+            },
+            {
+              "t_s": 0.65,
+              "intersection": 329,
+              "union": 948,
+              "test_L": 22.178424242424246,
+              "reference_L": 26.010183592017746
+            },
+            {
+              "t_s": 0.675,
+              "intersection": 424,
+              "union": 1079,
+              "test_L": 23.518060606060608,
+              "reference_L": 27.92161596452329
+            },
+            {
+              "t_s": 0.7,
+              "intersection": 477,
+              "union": 1195,
+              "test_L": 24.16307070707071,
+              "reference_L": 29.877158314855887
+            },
+            {
+              "t_s": 0.725,
+              "intersection": 597,
+              "union": 1259,
+              "test_L": 25.65155555555556,
+              "reference_L": 32.5384603104213
+            },
+            {
+              "t_s": 0.75,
+              "intersection": 673,
+              "union": 1464,
+              "test_L": 27.83466666666667,
+              "reference_L": 34.97921241685145
+            },
+            {
+              "t_s": 0.775,
+              "intersection": 804,
+              "union": 1618,
+              "test_L": 30.613171717171724,
+              "reference_L": 37.258227937915755
+            },
+            {
+              "t_s": 0.8,
+              "intersection": 899,
+              "union": 1830,
+              "test_L": 32.697050505050505,
+              "reference_L": 39.91952993348117
+            }
+          ],
+          "iou_gain": 0.0,
+          "mae_change_L": 0.0
+        },
+        {
+          "restart": 2,
+          "reference": 1,
+          "iou": 0.3860444041685546,
+          "volume_mae_L": 3.6595503098527553,
+          "frames": [
+            {
+              "t_s": 0.5,
+              "intersection": 116,
+              "union": 406,
+              "test_L": 15.87717171717172,
+              "reference_L": 18.143904212860313
+            },
+            {
+              "t_s": 0.525,
+              "intersection": 135,
+              "union": 430,
+              "test_L": 16.919111111111114,
+              "reference_L": 19.893600000000006
+            },
+            {
+              "t_s": 0.55,
+              "intersection": 125,
+              "union": 510,
+              "test_L": 18.705292929292934,
+              "reference_L": 21.27571263858094
+            },
+            {
+              "t_s": 0.575,
+              "intersection": 126,
+              "union": 610,
+              "test_L": 19.89608080808081,
+              "reference_L": 22.20202217294901
+            },
+            {
+              "t_s": 0.6,
+              "intersection": 178,
+              "union": 695,
+              "test_L": 21.63264646464647,
+              "reference_L": 23.334178270509987
+            },
+            {
+              "t_s": 0.625,
+              "intersection": 240,
+              "union": 890,
+              "test_L": 22.823434343434347,
+              "reference_L": 24.745697560975618
+            },
+            {
+              "t_s": 0.65,
+              "intersection": 353,
+              "union": 1005,
+              "test_L": 23.9149898989899,
+              "reference_L": 26.62772328159646
+            },
+            {
+              "t_s": 0.675,
+              "intersection": 444,
+              "union": 1095,
+              "test_L": 25.6019393939394,
+              "reference_L": 28.83322217294901
+            },
+            {
+              "t_s": 0.7,
+              "intersection": 485,
+              "union": 1216,
+              "test_L": 26.49503030303031,
+              "reference_L": 30.729951219512206
+            },
+            {
+              "t_s": 0.725,
+              "intersection": 554,
+              "union": 1321,
+              "test_L": 28.033131313131314,
+              "reference_L": 32.773713525498906
+            },
+            {
+              "t_s": 0.75,
+              "intersection": 654,
+              "union": 1507,
+              "test_L": 28.578909090909097,
+              "reference_L": 34.37637605321509
+            },
+            {
+              "t_s": 0.775,
+              "intersection": 776,
+              "union": 1660,
+              "test_L": 30.365090909090913,
+              "reference_L": 36.905348115299354
+            },
+            {
+              "t_s": 0.8,
+              "intersection": 926,
+              "union": 1897,
+              "test_L": 32.697050505050505,
+              "reference_L": 39.27258359201775
+            }
+          ],
+          "iou_gain": 0.0,
+          "mae_change_L": 0.0
+        },
+        {
+          "restart": 2,
+          "reference": 2,
+          "iou": 0.4076569678407351,
+          "volume_mae_L": 3.1279685257831673,
+          "frames": [
+            {
+              "t_s": 0.5,
+              "intersection": 64,
+              "union": 378,
+              "test_L": 15.87717171717172,
+              "reference_L": 17.511661197339254
+            },
+            {
+              "t_s": 0.525,
+              "intersection": 78,
+              "union": 418,
+              "test_L": 16.919111111111114,
+              "reference_L": 18.952587139689587
+            },
+            {
+              "t_s": 0.55,
+              "intersection": 118,
+              "union": 490,
+              "test_L": 18.705292929292934,
+              "reference_L": 20.05533658536586
+            },
+            {
+              "t_s": 0.575,
+              "intersection": 139,
+              "union": 609,
+              "test_L": 19.89608080808081,
+              "reference_L": 21.055162749445685
+            },
+            {
+              "t_s": 0.6,
+              "intersection": 215,
+              "union": 721,
+              "test_L": 21.63264646464647,
+              "reference_L": 22.378462084257215
+            },
+            {
+              "t_s": 0.625,
+              "intersection": 228,
+              "union": 870,
+              "test_L": 22.823434343434347,
+              "reference_L": 23.745871396895797
+            },
+            {
+              "t_s": 0.65,
+              "intersection": 362,
+              "union": 982,
+              "test_L": 23.9149898989899,
+              "reference_L": 26.010183592017746
+            },
+            {
+              "t_s": 0.675,
+              "intersection": 488,
+              "union": 1076,
+              "test_L": 25.6019393939394,
+              "reference_L": 27.92161596452329
+            },
+            {
+              "t_s": 0.7,
+              "intersection": 527,
+              "union": 1241,
+              "test_L": 26.49503030303031,
+              "reference_L": 29.877158314855887
+            },
+            {
+              "t_s": 0.725,
+              "intersection": 575,
+              "union": 1312,
+              "test_L": 28.033131313131314,
+              "reference_L": 32.5384603104213
+            },
+            {
+              "t_s": 0.75,
+              "intersection": 734,
+              "union": 1470,
+              "test_L": 28.578909090909097,
+              "reference_L": 34.97921241685145
+            },
+            {
+              "t_s": 0.775,
+              "intersection": 842,
+              "union": 1632,
+              "test_L": 30.365090909090913,
+              "reference_L": 37.258227937915755
+            },
+            {
+              "t_s": 0.8,
+              "intersection": 954,
+              "union": 1861,
+              "test_L": 32.697050505050505,
+              "reference_L": 39.91952993348117
+            }
+          ],
+          "iou_gain": 0.0,
+          "mae_change_L": 0.0
+        }
+      ],
+      "solve_s": [
+        5.209887000382878,
+        4.884664099430665
+      ],
+      "within_budget": true,
+      "meets_absolute_quality": false,
+      "qualifies": false,
+      "passes_relative_upgrade": false
+    },
+    "fixed": {
+      "settings": {
+        "fluid_mm": 30,
+        "solid_mm": 55.0,
+        "steps_per_frame": 134
+      },
+      "pairs": [
+        {
+          "restart": 1,
+          "reference": 1,
+          "iou": 0.46964084393622163,
+          "volume_mae_L": 1.7215877195974758,
+          "frames": [
+            {
+              "t_s": 0.5,
+              "intersection": 98,
+              "union": 342,
+              "test_L": 16.25534368070954,
+              "reference_L": 18.143904212860313
+            },
+            {
+              "t_s": 0.525,
+              "intersection": 88,
+              "union": 359,
+              "test_L": 17.88904656319291,
+              "reference_L": 19.893600000000006
+            },
+            {
+              "t_s": 0.55,
+              "intersection": 93,
+              "union": 404,
+              "test_L": 19.11432372505544,
+              "reference_L": 21.27571263858094
+            },
+            {
+              "t_s": 0.575,
+              "intersection": 120,
+              "union": 491,
+              "test_L": 20.09454545454546,
+              "reference_L": 22.20202217294901
+            },
+            {
+              "t_s": 0.6,
+              "intersection": 232,
+              "union": 630,
+              "test_L": 20.91139689578715,
+              "reference_L": 23.334178270509987
+            },
+            {
+              "t_s": 0.625,
+              "intersection": 368,
+              "union": 728,
+              "test_L": 22.65401330376941,
+              "reference_L": 24.745697560975618
+            },
+            {
+              "t_s": 0.65,
+              "intersection": 447,
+              "union": 890,
+              "test_L": 24.587228381374732,
+              "reference_L": 26.62772328159646
+            },
+            {
+              "t_s": 0.675,
+              "intersection": 534,
+              "union": 1063,
+              "test_L": 26.874412416851452,
+              "reference_L": 28.83322217294901
+            },
+            {
+              "t_s": 0.7,
+              "intersection": 588,
+              "union": 1203,
+              "test_L": 28.94376940133039,
+              "reference_L": 30.729951219512206
+            },
+            {
+              "t_s": 0.725,
+              "intersection": 638,
+              "union": 1353,
+              "test_L": 31.149268292682937,
+              "reference_L": 32.773713525498906
+            },
+            {
+              "t_s": 0.75,
+              "intersection": 732,
+              "union": 1507,
+              "test_L": 33.490909090909106,
+              "reference_L": 34.37637605321509
+            },
+            {
+              "t_s": 0.775,
+              "intersection": 872,
+              "union": 1625,
+              "test_L": 36.077605321507775,
+              "reference_L": 36.905348115299354
+            },
+            {
+              "t_s": 0.8,
+              "intersection": 1022,
+              "union": 1823,
+              "test_L": 38.69152993348117,
+              "reference_L": 39.27258359201775
+            }
+          ],
+          "iou_gain": 0.0930205097178865,
+          "mae_change_L": -2.445574089866779
+        },
+        {
+          "restart": 1,
+          "reference": 2,
+          "iou": 0.49212309199249044,
+          "volume_mae_L": 1.1900059355278871,
+          "frames": [
+            {
+              "t_s": 0.5,
+              "intersection": 59,
+              "union": 301,
+              "test_L": 16.25534368070954,
+              "reference_L": 17.511661197339254
+            },
+            {
+              "t_s": 0.525,
+              "intersection": 62,
+              "union": 316,
+              "test_L": 17.88904656319291,
+              "reference_L": 18.952587139689587
+            },
+            {
+              "t_s": 0.55,
+              "intersection": 90,
+              "union": 380,
+              "test_L": 19.11432372505544,
+              "reference_L": 20.05533658536586
+            },
+            {
+              "t_s": 0.575,
+              "intersection": 145,
+              "union": 478,
+              "test_L": 20.09454545454546,
+              "reference_L": 21.055162749445685
+            },
+            {
+              "t_s": 0.6,
+              "intersection": 280,
+              "union": 645,
+              "test_L": 20.91139689578715,
+              "reference_L": 22.378462084257215
+            },
+            {
+              "t_s": 0.625,
+              "intersection": 335,
+              "union": 729,
+              "test_L": 22.65401330376941,
+              "reference_L": 23.745871396895797
+            },
+            {
+              "t_s": 0.65,
+              "intersection": 442,
+              "union": 881,
+              "test_L": 24.587228381374732,
+              "reference_L": 26.010183592017746
+            },
+            {
+              "t_s": 0.675,
+              "intersection": 539,
+              "union": 1083,
+              "test_L": 26.874412416851452,
+              "reference_L": 27.92161596452329
+            },
+            {
+              "t_s": 0.7,
+              "intersection": 608,
+              "union": 1250,
+              "test_L": 28.94376940133039,
+              "reference_L": 29.877158314855887
+            },
+            {
+              "t_s": 0.725,
+              "intersection": 662,
+              "union": 1341,
+              "test_L": 31.149268292682937,
+              "reference_L": 32.5384603104213
+            },
+            {
+              "t_s": 0.75,
+              "intersection": 810,
+              "union": 1472,
+              "test_L": 33.490909090909106,
+              "reference_L": 34.97921241685145
+            },
+            {
+              "t_s": 0.775,
+              "intersection": 937,
+              "union": 1598,
+              "test_L": 36.077605321507775,
+              "reference_L": 37.258227937915755
+            },
+            {
+              "t_s": 0.8,
+              "intersection": 1060,
+              "union": 1777,
+              "test_L": 38.69152993348117,
+              "reference_L": 39.91952993348117
+            }
+          ],
+          "iou_gain": 0.09703698044248255,
+          "mae_change_L": -2.4460116057384402
+        },
+        {
+          "restart": 2,
+          "reference": 1,
+          "iou": 0.4923849510167119,
+          "volume_mae_L": 1.7090207743476036,
+          "frames": [
+            {
+              "t_s": 0.5,
+              "intersection": 63,
+              "union": 343,
+              "test_L": 16.582084257206215,
+              "reference_L": 18.143904212860313
+            },
+            {
+              "t_s": 0.525,
+              "intersection": 78,
+              "union": 361,
+              "test_L": 18.079645232815974,
+              "reference_L": 19.893600000000006
+            },
+            {
+              "t_s": 0.55,
+              "intersection": 91,
+              "union": 421,
+              "test_L": 19.60443458980045,
+              "reference_L": 21.27571263858094
+            },
+            {
+              "t_s": 0.575,
+              "intersection": 120,
+              "union": 503,
+              "test_L": 20.82971175166298,
+              "reference_L": 22.20202217294901
+            },
+            {
+              "t_s": 0.6,
+              "intersection": 218,
+              "union": 589,
+              "test_L": 22.27281596452329,
+              "reference_L": 23.334178270509987
+            },
+            {
+              "t_s": 0.625,
+              "intersection": 326,
+              "union": 687,
+              "test_L": 23.1168957871397,
+              "reference_L": 24.745697560975618
+            },
+            {
+              "t_s": 0.65,
+              "intersection": 380,
+              "union": 865,
+              "test_L": 24.47831485587584,
+              "reference_L": 26.62772328159646
+            },
+            {
+              "t_s": 0.675,
+              "intersection": 503,
+              "union": 1046,
+              "test_L": 26.49321507760533,
+              "reference_L": 28.83322217294901
+            },
+            {
+              "t_s": 0.7,
+              "intersection": 582,
+              "union": 1184,
+              "test_L": 28.725942350332605,
+              "reference_L": 30.729951219512206
+            },
+            {
+              "t_s": 0.725,
+              "intersection": 725,
+              "union": 1309,
+              "test_L": 30.849756097560988,
+              "reference_L": 32.773713525498906
+            },
+            {
+              "t_s": 0.75,
+              "intersection": 847,
+              "union": 1425,
+              "test_L": 32.728514412416864,
+              "reference_L": 34.37637605321509
+            },
+            {
+              "t_s": 0.775,
+              "intersection": 952,
+              "union": 1593,
+              "test_L": 35.36966740576498,
+              "reference_L": 36.905348115299354
+            },
+            {
+              "t_s": 0.8,
+              "intersection": 1096,
+              "union": 1821,
+              "test_L": 37.76576496674059,
+              "reference_L": 39.27258359201775
+            }
+          ],
+          "iou_gain": 0.1063405468481573,
+          "mae_change_L": -1.9505295355051517
+        },
+        {
+          "restart": 2,
+          "reference": 2,
+          "iou": 0.49880313660751135,
+          "volume_mae_L": 1.1774389902780151,
+          "frames": [
+            {
+              "t_s": 0.5,
+              "intersection": 53,
+              "union": 273,
+              "test_L": 16.582084257206215,
+              "reference_L": 17.511661197339254
+            },
+            {
+              "t_s": 0.525,
+              "intersection": 62,
+              "union": 308,
+              "test_L": 18.079645232815974,
+              "reference_L": 18.952587139689587
+            },
+            {
+              "t_s": 0.55,
+              "intersection": 91,
+              "union": 394,
+              "test_L": 19.60443458980045,
+              "reference_L": 20.05533658536586
+            },
+            {
+              "t_s": 0.575,
+              "intersection": 153,
+              "union": 482,
+              "test_L": 20.82971175166298,
+              "reference_L": 21.055162749445685
+            },
+            {
+              "t_s": 0.6,
+              "intersection": 236,
+              "union": 634,
+              "test_L": 22.27281596452329,
+              "reference_L": 22.378462084257215
+            },
+            {
+              "t_s": 0.625,
+              "intersection": 299,
+              "union": 682,
+              "test_L": 23.1168957871397,
+              "reference_L": 23.745871396895797
+            },
+            {
+              "t_s": 0.65,
+              "intersection": 389,
+              "union": 842,
+              "test_L": 24.47831485587584,
+              "reference_L": 26.010183592017746
+            },
+            {
+              "t_s": 0.675,
+              "intersection": 516,
+              "union": 1058,
+              "test_L": 26.49321507760533,
+              "reference_L": 27.92161596452329
+            },
+            {
+              "t_s": 0.7,
+              "intersection": 631,
+              "union": 1202,
+              "test_L": 28.725942350332605,
+              "reference_L": 29.877158314855887
+            },
+            {
+              "t_s": 0.725,
+              "intersection": 743,
+              "union": 1303,
+              "test_L": 30.849756097560988,
+              "reference_L": 32.5384603104213
+            },
+            {
+              "t_s": 0.75,
+              "intersection": 855,
+              "union": 1460,
+              "test_L": 32.728514412416864,
+              "reference_L": 34.97921241685145
+            },
+            {
+              "t_s": 0.775,
+              "intersection": 961,
+              "union": 1622,
+              "test_L": 35.36966740576498,
+              "reference_L": 37.258227937915755
+            },
+            {
+              "t_s": 0.8,
+              "intersection": 1054,
+              "union": 1855,
+              "test_L": 37.76576496674059,
+              "reference_L": 39.91952993348117
+            }
+          ],
+          "iou_gain": 0.09114616876677628,
+          "mae_change_L": -1.9505295355051522
+        }
+      ],
+      "solve_s": [
+        4.944563500117511,
+        5.222101099905558
+      ],
+      "within_budget": true,
+      "meets_absolute_quality": true,
+      "qualifies": true,
+      "passes_relative_upgrade": true
+    }
+  },
+  "proposal_sha256": "4b7023ed54593986fe3fbc8b25ed7ae68a81c679e8188b16eadd7ae3099edc09",
+  "lock_sha256": "53fed82ce2bd78b6c5c81e1f1c19234d76b5d2423e90ca05646db797efff46d2",
+  "input_sha256": {
+    "baseline1": "f2722aa8a86466ba74b250a0e4d93d04362a00e0873e177ff60a358bd8f95ab6",
+    "fixed1": "a4908e3c18b1f5787b08bbe8b1d6859f591ff30dc6b5ecb14874d250932c5eef",
+    "reference1": "78608bf5057ca134873d5f54a6998188cfb1582f6557cfae39b91c596ec49f8f",
+    "reference2": "f952891188fe2e818ac9edb8f9a921e2614e1f2c076cd64b7c5dd295bcc4ee91",
+    "fixed2": "90ade72f422580e86e8678eb2ccde2bb604c39f59146d7a655f53dec6a51f2a6",
+    "baseline2": "3c42b7af551068b64dfe303eb1c53700eb6c12311ead99307b56c9f849304315"
+  },
+  "metric_prediction": null,
+  "physical_prediction": null,
+  "policy_recommendation_valid": false,
+  "shared_validation": false
+}

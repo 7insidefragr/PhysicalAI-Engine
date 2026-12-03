@@ -1,0 +1,82 @@
+{
+  "case": "staggered-baffles-052",
+  "configuration": "adopt",
+  "metric_prediction": {
+    "metric": "mae_change_L",
+    "direction": "decrease",
+    "expected_delta": -4.12352
+  },
+  "metric_deltas_L": [
+    -1.8837045640297756,
+    -1.8837045640297756,
+    -1.9857323231173152,
+    -1.9903695376483617
+  ],
+  "metric_direction_matches": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "physical_prediction": {
+    "claim": {
+      "quantity": "mean_water_volume_L",
+      "comparison": "candidate_minus_baseline",
+      "direction": "decrease",
+      "region_m": [
+        [
+          0.5,
+          0.0,
+          0.12
+        ],
+        [
+          1.4,
+          1.0,
+          0.65
+        ]
+      ],
+      "window_s": [
+        0.5,
+        0.8
+      ]
+    },
+    "frame_times_s": [
+      0.5,
+      0.525,
+      0.55,
+      0.575,
+      0.6,
+      0.625,
+      0.65,
+      0.675,
+      0.7,
+      0.725,
+      0.75,
+      0.775,
+      0.8
+    ],
+    "tolerance_L": 0.01,
+    "repeats": [
+      {
+        "restart": 1,
+        "baseline_L": 31.915792849126188,
+        "candidate_L": 33.79949741315596,
+        "delta_L": 1.8837045640297738,
+        "observed_direction": "increase",
+        "matches": false
+      },
+      {
+        "restart": 2,
+        "baseline_L": 31.687400994067666,
+        "candidate_L": 33.67777053171603,
+        "delta_L": 1.9903695376483626,
+        "observed_direction": "increase",
+        "matches": false
+      }
+    ],
+    "status": "failed"
+  },
+  "source_quote": "will decrease the test volume, bringing it closer to the reference volume of 35.86 L",
+  "proposal_sha256": "77c74aec4db87244e592bd4e8c043da6bbb47a5ee0d446059385711784b31060",
+  "provenance": "Human transcription of the sealed prose after the run. Region/window come from Q1. New trials require a structured claim before validation."
+}

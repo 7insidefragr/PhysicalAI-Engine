@@ -13,6 +13,7 @@ import numpy as np
 from scipy import ndimage
 
 from .detail import AXES, IMPACT, PITCH, SHAPE, load_model, occupancy, reconstruct
+from .impact import Frame, arrival_history, diagnose_phase, particle_support
 from .splash_evidence import Camera, score_image
 from .trajectory import Trajectory
 
@@ -178,6 +179,8 @@ def evaluate(path, policy, levels, out, *, search=False):
         camera = Camera(reference, times)
     timing = dict(reconstruction_s=0.0, diagnosis_s=0.0, video_render_s=0.0)
     hashes, rows, export = {}, [], []
+    impact_frames, coarse_counts = [], []
+    phase = None
     with ExitStack() as stack:
 
         def load(kind):
@@ -200,14 +203,30 @@ def evaluate(path, policy, levels, out, *, search=False):
             raise ValueError("Offline calibration needs an independent fine reference")
         for i, t in enumerate(times):
             tick = perf_counter()
-            base = occupancy(coarse.frame(ci[i]), coarse.spacing, coarse.volume)
+            points = coarse.frame(ci[i])
+            base = occupancy(points, coarse.spacing, coarse.volume)
             predicted = reconstruct(base, model)
-            target = occupancy(fine.frame(fi[i]), fine.spacing, fine.volume) if fine else None
+            fine_points = fine.frame(fi[i]) if fine else None
+            target = occupancy(fine_points, fine.spacing, fine.volume) if fine else None
             truth = target >= policy["reference_level"] if fine else None
             timing["reconstruction_s"] += perf_counter() - tick
             tick = perf_counter()
             if not search:
                 export.append(np.packbits(predicted >= policy["level"]))
+                if fine:
+                    counts = {}
+                    overlap(counts, base >= policy["level"], truth)
+                    coarse_counts.append(counts)
+                    impact_frames.append(
+                        Frame.from_fields(
+                            base,
+                            predicted,
+                            truth,
+                            policy["level"],
+                            particle_support(points, coarse.volume),
+                            particle_support(fine_points, fine.volume),
+                        )
+                    )
             for level in levels:
                 fields = {"corrected": predicted}
                 if search:
@@ -233,6 +252,22 @@ def evaluate(path, policy, levels, out, *, search=False):
                         row.update(movie_frame=ann["movie_frame"], observed_time_s=ann["time_s"])
                     rows.append(row)
             timing["diagnosis_s"] += perf_counter() - tick
+        if impact_frames:
+            tick = perf_counter()
+            histories = [arrival_history(tr, dt, times[-1]) for tr in (coarse, fine)]
+            phase, phase_rows = diagnose_phase(
+                times, impact_frames, *histories, dt, policy["case_gates"]
+            )
+            table(out / "impact-frames.csv", phase_rows)
+            if all(h is not None for h in histories):
+                table(
+                    out / "arrival.csv",
+                    [
+                        dict(time_s=round(j * dt, 8), coarse_litres=c, fine_litres=f)
+                        for j, (c, f) in enumerate(zip(*histories))
+                    ],
+                )
+            timing["impact_diagnosis_s"] = perf_counter() - tick
     if export:
         np.savez_compressed(
             out / "prediction.npz",
@@ -279,6 +314,14 @@ def evaluate(path, policy, levels, out, *, search=False):
         timing=timing,
         numerical="fine_reference_available" if fine else "no_fine_reference",
     )
+    if not search:
+        result["impact_diagnosis"] = phase or {"finding": "no_fine_reference"}
+        if coarse_counts:
+            baseline = summarize(coarse_counts)
+            result["paired_iou"] = {
+                key: {"coarse": baseline[key], "corrected": current[key]}
+                for key in ("tank_iou", "impact_iou")
+            }
     result["observations_sha256"] = digest(path.parent / case["observations"]) if camera else None
     table(out / "frames.csv", rows)
     if search:
@@ -616,7 +659,10 @@ def main():
     a = p.parse_args()
     if a.mode == "case":
         r = diagnose(a.config, a.out, a.state)
-        print(json.dumps({k: r[k] for k in ("case", "status", "checks", "reason") if k in r}))
+        summary = {k: r[k] for k in ("case", "status", "checks", "reason") if k in r}
+        if "impact_diagnosis" in r:
+            summary["impact_finding"] = r["impact_diagnosis"]["finding"]
+        print(json.dumps(summary))
     else:
         r = calibrate(a.config, a.out, a.state)
         print(

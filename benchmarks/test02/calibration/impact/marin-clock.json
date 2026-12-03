@@ -1,0 +1,43 @@
+{
+  "geometry": "spheric02",
+  "water_depth_m": 0.55,
+  "pdf_sha256": "36b56e3ad3348efcf845852393f5d5cb0edbe5e46a002346693aa40f29d9e01a",
+  "movie_sha256": "ee13c2a6cadfebc4c92f5829b0bafe07d869903756b48b5748af9c73a58654f2",
+  "fps": 25.0,
+  "compared_frames": [
+    0,
+    49
+  ],
+  "matches": [
+    {
+      "figure": 2,
+      "caption_time_s": 0.4,
+      "camera_crop_in_figure": [
+        519,
+        23,
+        1032,
+        434
+      ],
+      "matched_movie_frame": 10,
+      "movie_time_s": 0.4,
+      "mean_absolute_gray_error": 4.126644894822784,
+      "runner_up_frame": 11,
+      "runner_up_error": 4.498126981077706
+    },
+    {
+      "figure": 3,
+      "caption_time_s": 0.56,
+      "camera_crop_in_figure": [
+        507,
+        10,
+        1020,
+        420
+      ],
+      "matched_movie_frame": 14,
+      "movie_time_s": 0.56,
+      "mean_absolute_gray_error": 4.413649025069638,
+      "runner_up_frame": 15,
+      "runner_up_error": 8.09107354400794
+    }
+  ]
+}

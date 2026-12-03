@@ -14,6 +14,8 @@
 
 填一份工况配置即可求解、导出三维预测并查看诊断。离线校准共用一套阈值，先查开发和历史轨迹，再验证入选候选。首轮扫完撞击窗口的 13 帧和 10 档阈值，发现低阈值扩大了可见水舌的覆盖。四帧实验录像里的分离飞滴难以辨认，程序因此保留 0.50。独立的 0.60 m 工况已用冻结版本完成预测。[运行方法、粒子数据和结果](benchmarks/test02/calibration/README.md) · [本轮自动决策](benchmarks/test02/calibration/results/offline/decision.json)
 
+0.50 m 的两次 CPU 回归在到达事件对齐后，撞击区 IoU 仍低于 0.15。工况报告现已附上模型开关对照、逐帧占据数量上限和原始粒子分布。[冻结回归与实验时间锚点](benchmarks/test02/calibration/impact/README.md)
+
 ## 三维撞击回放
 
 [![同一物理时刻的粗 SPH、粗 SPH 加三维模型、细 SPH](benchmarks/test02/splash/impact.png)](https://raw.githubusercontent.com/7insidefragr/PhysicalAI-Engine/main/benchmarks/test02/splash/three-way.mp4)

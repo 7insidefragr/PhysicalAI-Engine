@@ -14,6 +14,8 @@ Status: `v0.2` — single benchmark, single geometry, held-out depth interpolati
 
 A case configuration runs the frozen solver and 3-D correction, exports the predicted liquid volume and reports which checks have evidence. The offline calibration command tests shared surface thresholds on development and regression trajectories before considering an independent depth. In the first 13-frame impact window, both CPU and CUDA reconstructions covered more of the visible plume at low thresholds. Four experimental frames left droplet separation unresolved, so the program kept 0.50. [Commands, published inputs and results](benchmarks/test02/calibration/README.md) · [Machine decision](benchmarks/test02/calibration/results/offline/decision.json)
 
+The 0.50 m CPU regressions still miss the local impact floor after event alignment. Case reports now include paired model-on/off scores, per-frame occupancy bounds and raw particle distributions. [Frozen cases and experimental timing evidence](benchmarks/test02/calibration/impact/README.md)
+
 ## Replay the impact in 3-D
 
 [![Coarse SPH, coarse with learned volumetric correction, and fine SPH at the same physical time](benchmarks/test02/splash/impact.png)](https://raw.githubusercontent.com/7insidefragr/PhysicalAI-Engine/main/benchmarks/test02/splash/three-way.mp4)

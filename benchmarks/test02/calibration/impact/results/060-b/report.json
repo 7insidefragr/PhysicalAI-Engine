@@ -1,0 +1,141 @@
+{
+  "case": "regression-060",
+  "height": 0.6,
+  "backend": "cpu",
+  "geometry": "spheric02",
+  "status": "evaluated",
+  "policy": "spheric02-v1",
+  "physical": "insufficient_evidence",
+  "frames": 13,
+  "observed_frames": 0,
+  "summaries": {
+    "0.5": {
+      "corrected": {
+        "tank_iou": 0.9251708443315405,
+        "impact_iou": 0.2300933552992861,
+        "tongue_recall": null,
+        "tongue_recall_frames": 0,
+        "bridge": null,
+        "bridge_frames": 0,
+        "droplet_recall": null,
+        "droplet_recall_frames": 0,
+        "gap_fill": null,
+        "gap_fill_frames": 0,
+        "visible_tongue_support": null,
+        "visible_tongue_support_frames": 0
+      }
+    }
+  },
+  "registration": "absent",
+  "reference": null,
+  "registration_landmark_fit_rms_px": null,
+  "registration_check_rms_px": null,
+  "input_sha256": {
+    "coarse": "58e64dfd2e9190d68a43267405812b038cea0f0b954e4069f91a22dc88f7248f",
+    "fine": "94b447800d5258c447fed1ff8c7124f1b60a27e20d24f8612852ce2d96d3eded"
+  },
+  "model_sha256": "5e4725e7e63349d213edb7e6c935106c86fda5029f99b24c6f560988d6367064",
+  "timing": {
+    "reconstruction_s": 0.2882822079999999,
+    "diagnosis_s": 0.03798083200000002,
+    "video_render_s": 0.0,
+    "coarse": {
+      "source": "reused",
+      "solve_s": 0.0,
+      "frame_compression_s": 0.0
+    },
+    "fine": {
+      "source": "reused",
+      "solve_s": 0.0,
+      "frame_compression_s": 0.0
+    },
+    "impact_diagnosis_s": 0.023765874999999936
+  },
+  "numerical": "fine_reference_available",
+  "impact_diagnosis": {
+    "finding": "fixed_window_pass",
+    "events_by_litre": {
+      "0.25": {
+        "coarse_s": 0.425,
+        "fine_s": 0.425,
+        "fine_minus_coarse_frames": 0
+      },
+      "0.5": {
+        "coarse_s": 0.425,
+        "fine_s": 0.425,
+        "fine_minus_coarse_frames": 0
+      },
+      "1.0": {
+        "coarse_s": 0.475,
+        "fine_s": 0.45,
+        "fine_minus_coarse_frames": -1
+      }
+    },
+    "primary_litres": 0.5,
+    "primary_lag_frames": 0,
+    "event_definition_changes_lag": true,
+    "history_from_initial_state": {
+      "coarse": true,
+      "fine": true
+    },
+    "interval_s": 0.025,
+    "impact_iou_floor": 0.15,
+    "comparisons": {
+      "-1": {
+        "paired_frames": 12,
+        "fixed": {
+          "coarse_iou": 0.2035421623050489,
+          "coarse_count_ceiling_below_floor_frames": 1,
+          "corrected_iou": 0.23079041586339852,
+          "corrected_count_ceiling_below_floor_frames": 3,
+          "median_raw_centroid_distance_m": 0.0343453026706442,
+          "raw_centroid_pairs": 12
+        },
+        "event": {
+          "coarse_iou": 0.19958233890214797,
+          "coarse_count_ceiling_below_floor_frames": 1,
+          "corrected_iou": 0.2318523153942428,
+          "corrected_count_ceiling_below_floor_frames": 2,
+          "median_raw_centroid_distance_m": 0.0409527671704263,
+          "raw_centroid_pairs": 12
+        }
+      },
+      "0": {
+        "paired_frames": 13,
+        "fixed": {
+          "coarse_iou": 0.2029520295202952,
+          "coarse_count_ceiling_below_floor_frames": 2,
+          "corrected_iou": 0.2300933552992861,
+          "corrected_count_ceiling_below_floor_frames": 4,
+          "median_raw_centroid_distance_m": 0.03510687956445956,
+          "raw_centroid_pairs": 13
+        },
+        "event": {
+          "coarse_iou": 0.2029520295202952,
+          "coarse_count_ceiling_below_floor_frames": 2,
+          "corrected_iou": 0.2300933552992861,
+          "corrected_count_ceiling_below_floor_frames": 4,
+          "median_raw_centroid_distance_m": 0.03510687956445956,
+          "raw_centroid_pairs": 13
+        }
+      }
+    }
+  },
+  "paired_iou": {
+    "tank_iou": {
+      "coarse": 0.9168878895338471,
+      "corrected": 0.9251708443315405
+    },
+    "impact_iou": {
+      "coarse": 0.2029520295202952,
+      "corrected": 0.2300933552992861
+    }
+  },
+  "observations_sha256": null,
+  "checks": {
+    "physical_projection": "insufficient_evidence",
+    "numerical_overlap": "pass",
+    "visible_tongue": "unknown",
+    "separated_droplets": "unknown"
+  }
+}

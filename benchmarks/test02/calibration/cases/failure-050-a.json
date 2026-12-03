@@ -1,0 +1,16 @@
+{
+  "geometry": "spheric02",
+  "window": [
+    0.5,
+    0.8
+  ],
+  "interval": 0.025,
+  "model": "../../../../models/test02-volume.json",
+  "coarse_spacing": 0.055,
+  "fine_spacing": 0.03667,
+  "id": "regression-050-a",
+  "height": 0.5,
+  "backend": "cpu",
+  "coarse": "../impact/particles/050-a-coarse.npz",
+  "fine": "../impact/particles/050-a-fine.npz"
+}

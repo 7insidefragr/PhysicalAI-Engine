@@ -1,0 +1,14 @@
+time_s,level,source,connected_tip_m,high_attached_voxels,tank_intersection,tank_union,impact_intersection,impact_union
+0.5,0.5,corrected,,0,37185,38954,0,0
+0.525,0.5,corrected,,0,36976,38767,0,2
+0.55,0.5,corrected,,0,36819,38719,0,3
+0.575,0.5,corrected,,0,36392,38510,0,8
+0.6,0.5,corrected,0.1625,0,36044,38337,0,8
+0.625,0.5,corrected,,0,35852,38187,0,5
+0.65,0.5,corrected,0.1625,0,35680,38251,0,15
+0.675,0.5,corrected,0.1875,0,35550,38307,0,40
+0.7,0.5,corrected,0.1625,0,35425,38342,0,54
+0.725,0.5,corrected,0.1875,0,35254,38540,4,88
+0.75,0.5,corrected,0.1875,0,35156,38497,6,113
+0.775,0.5,corrected,0.1875,0,35113,38518,13,103
+0.8,0.5,corrected,0.1875,0,35009,38614,11,139

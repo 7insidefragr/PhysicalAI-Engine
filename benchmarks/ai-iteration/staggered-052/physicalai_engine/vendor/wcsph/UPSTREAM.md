@@ -1,0 +1,3 @@
+These kernels derive from Mingrui Zhang’s MIT-licensed [SPH_Taichi at b02e13a](https://github.com/erizmr/SPH_Taichi/tree/b02e13a7ce4c4abda144d6d3aaf2a7697f0f72e2). The original notice accompanies the files.
+
+WCSPH.py retains density summation, non-pressure forces, the symmetric pressure term and symplectic Euler. Local changes use package-relative imports and configurable surface tension. sph_base.py retains the spline and its gradient with configurable viscosity. PhysicalAI-Engine supplies a fixed-obstacle particle adapter, explicit wall conditions, a bounded counting grid and the benchmark driver. The upstream high_fluid_wcsph scene was smoke-tested separately on CUDA for five steps with 243,000 fluid particles.

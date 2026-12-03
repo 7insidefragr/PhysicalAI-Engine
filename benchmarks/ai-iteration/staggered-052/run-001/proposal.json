@@ -1,0 +1,25 @@
+{
+  "status": "valid",
+  "utc": "2026-12-03T13:17:14.231931+00:00",
+  "action": {
+    "action": "trial",
+    "parameter": "fluid_mm",
+    "value": 30.0,
+    "evidence_id": "Q1",
+    "path": [
+      "value",
+      "mean_test_L"
+    ],
+    "observed": 31.73465,
+    "observation": "The mean test volume in the objective region is 31.73 L, while the reference is 35.86 L, indicating a significant discrepancy. Adjusting the fluid_mm to 30.0 may reduce the gap between test and reference volumes, improving spatial agreement.",
+    "hypothesis": "Reducing the fluid_mm from 36.67 to 30.0 will decrease the test volume, bringing it closer to the reference volume of 35.86 L, thereby improving the IoU and reducing the volume MAE.",
+    "prediction": {
+      "metric": "mae_change_L",
+      "direction": "decrease",
+      "expected_delta": -4.12352
+    }
+  },
+  "evidence_calls": 1,
+  "automatic_repairs": 0,
+  "model_invocation_sha256": "44380f96316241e9413c2046809d958536e559d762e078b15f8b126f76809a40"
+}

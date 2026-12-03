@@ -1,0 +1,108 @@
+{
+  "case": "staggered-baffles-052",
+  "height_m": 0.52,
+  "domain_m": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      3.22,
+      1,
+      2
+    ]
+  ],
+  "boxes_m": [
+    [
+      [
+        1.04,
+        0.04,
+        0
+      ],
+      [
+        1.2,
+        0.45,
+        0.18
+      ]
+    ],
+    [
+      [
+        0.7,
+        0.55,
+        0
+      ],
+      [
+        0.86,
+        0.96,
+        0.12
+      ]
+    ]
+  ],
+  "baseline": {
+    "fluid_mm": 36.67,
+    "solid_mm": 55.0,
+    "steps_per_frame": 134
+  },
+  "reference": {
+    "fluid_mm": 24.44,
+    "solid_mm": 24.44,
+    "steps_per_frame": 134
+  },
+  "allowed_changes": {
+    "fluid_mm": [
+      30.0,
+      32.0,
+      42.0
+    ],
+    "solid_mm": [
+      32.0,
+      42.0,
+      70.0
+    ],
+    "steps_per_frame": [
+      150,
+      180
+    ]
+  },
+  "t_window_s": [
+    0.5,
+    0.8
+  ],
+  "output_interval_s": 0.025,
+  "duration_s": 0.8,
+  "objective_region_m": [
+    [
+      0.5,
+      0,
+      0.12
+    ],
+    [
+      1.4,
+      1,
+      0.65
+    ]
+  ],
+  "roi_definition": "Obstacle bounding box expanded 0.20 m along x and y, clipped to tank, from the lower obstacle top to 0.65 m.",
+  "primary": "Pooled intersection over union of wet 3D voxels in the objective region at all 13 evaluation times. Higher is better.",
+  "water_error": "Mean absolute difference in litres of raw particle water volume inside the same physical region over the 13 evaluation frames.",
+  "readout": {
+    "pitch_m": 0.025,
+    "gaussian_sigma_m": 0.0212686,
+    "wet_level": 0.5,
+    "ridge": false
+  },
+  "budget": {
+    "solve_s_max": 8.0,
+    "min_iou_gain": 0.015,
+    "max_mae_increase_L": 0.2,
+    "evidence_calls_max": 3,
+    "format_repairs_max": 2,
+    "proposals_max": 1
+  },
+  "adjudication": "Two fresh restarts per setting and two independent numerical references. Pair base/trial by run index against each reference. Adopt in this development case only if all four pairs meet the IoU and water conditions and both trial solves meet the time limit. Otherwise retain baseline. If model selects keep or exhausts protocol, repeat baseline and reference twice and mark no change tested. No search after results.",
+  "target_gpu": "GPU-ea95b882-a697-e779-2eee-dc6a77fefc37",
+  "weights": "nvidia/Cosmos-Reason2-8B",
+  "revision": "a9fae2cf89dc64db96b12860417f0eb403013bb9",
+  "scope": "One solver iteration on an unvalidated numerical development geometry. No external experiment, no product promotion."
+}

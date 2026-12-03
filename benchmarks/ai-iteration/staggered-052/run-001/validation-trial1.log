@@ -1,0 +1,5 @@
+[Taichi] version 1.7.4, llvm 15.0.1, commit b4b956fd, win, python 3.12.10
+[Taichi] Starting on arch=cuda
+G:\3wsl\shared\physicalai-boundary-050\.venv\Lib\site-packages\taichi\lang\ast\ast_transformer.py:63: Warning: Casting range_for boundary values from f32 to i32, which may cause numerical issues
+  warnings.warn(
+trial1 4.581 s

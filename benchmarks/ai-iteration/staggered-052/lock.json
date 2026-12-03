@@ -1,0 +1,21 @@
+{
+  "advisor.py": "ad078286777eef685a80851c6ea24a377c5d7af7309b92e0430352dcd28bfb46",
+  "answer_text.py": "45c7032d890fe2d4fc4705ca583161c1ac937b00d792ce2651421ec117231d1c",
+  "card.py": "4f1e0ed1ef194c906a246ab74e01a3b51d8d823cc1c6a7c5d4cfb564b8a32dae",
+  "case.json": "c0c3dd7c139a399acd032dfacae4cc5afc38685bbec1870dae4910080533d81a",
+  "evidence.py": "f47129ce0dbf58c3337de24e3e548b26997f9637e1a756ac8e834fdbec2e27ca",
+  "judge.py": "c46f5f9acf99a9233c9dbc788e49f1007b5c3d0126f551428db825ec990f481a",
+  "physicalai_engine/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "physicalai_engine/detail.py": "f6ba3b3e73f4646297acace7ff029bdf94f42c5e29bb898019f248f0a0141466",
+  "physicalai_engine/solver.py": "4a632e4d00f2f354b1b7b0f210bea5f3456735253d220373180c713206628c15",
+  "physicalai_engine/trajectory.py": "2e82d53cc75be0143aae73606b2bde4e2f2297e2e8fe385f4c05bfeb99385066",
+  "physicalai_engine/vendor/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "physicalai_engine/vendor/wcsph/WCSPH.py": "fc0075aacb60c69f75b3d5543555287017bd32159b6a9e61204397b08bf0db3c",
+  "physicalai_engine/vendor/wcsph/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "physicalai_engine/vendor/wcsph/sph_base.py": "2fe594bcaa313cdad8ff5650cdb6d837f2dbb45434c5d13e00dd6a0f13aa22ca",
+  "prior-case-closure.json": "9bd352150dbe4d6d62c499d408312e8890104e34508e5b6cd64ff7f4c3913abf",
+  "protocol.py": "0902fe7b53d9f94b9d49ab213dd81b05eadd566cc7c622179b74718e6a9873cc",
+  "run_round.py": "07ebcc89bf379d0c67f8d0be6abca09f927eb649d069f8c182079e7f65ad6949",
+  "solve.py": "ffad5cc51c72e4626858a4a422f0995f35e106ac9e436086ce8761f469a561e1",
+  "weight-manifest.json": "cb6b9b321a333a6b12e86253f76ba4907449046b5eaef9275d5e109803f9f697"
+}

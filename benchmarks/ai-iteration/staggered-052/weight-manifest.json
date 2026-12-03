@@ -1,0 +1,120 @@
+{
+  "model": "nvidia/Cosmos-Reason2-8B",
+  "revision": "a9fae2cf89dc64db96b12860417f0eb403013bb9",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "size": 1644,
+      "sha256": null,
+      "git_blob": "d1132f8fca153260bfb299175656ec47fc904f2c"
+    },
+    {
+      "path": "CR2 Performance by Category.png",
+      "size": 37375,
+      "sha256": null,
+      "git_blob": "95ca01dddab7a1717588c53404c23898de197353"
+    },
+    {
+      "path": "PAI_Bench_Leaderboard.png",
+      "size": 473585,
+      "sha256": "f9ac0320a57d6ee76a4f582388564dcb379ab170f2d99550e891fcd26a0b31c9",
+      "git_blob": "7e5282642a08cf1bd3ee54207cd79fe26f9d0517"
+    },
+    {
+      "path": "README.md",
+      "size": 35105,
+      "sha256": null,
+      "git_blob": "3852915abd49b2fd7d8c5a47b34072522b8f7d4f"
+    },
+    {
+      "path": "chat_template.json",
+      "size": 5499,
+      "sha256": null,
+      "git_blob": "1081bacf1af7c7c6de4a585ce02cd0fd34e382da"
+    },
+    {
+      "path": "config.json",
+      "size": 1474,
+      "sha256": null,
+      "git_blob": "0e2df614c5fe1ad2b6b540c8625bebf2d7ec43ca"
+    },
+    {
+      "path": "cosmos_cr2_8b_paiBench.png",
+      "size": 138552,
+      "sha256": "4a3102082a191c3b6ffde93f5905d3c76a53b3c1fb634f0e9c02c97be1fcc562",
+      "git_blob": "833882028884549c5ff724c1932e8b585a3594ae"
+    },
+    {
+      "path": "generation_config.json",
+      "size": 269,
+      "sha256": null,
+      "git_blob": "e116347d7ef42621c7a5957f82c015c38d939c1f"
+    },
+    {
+      "path": "merges.txt",
+      "size": 1671839,
+      "sha256": null,
+      "git_blob": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0"
+    },
+    {
+      "path": "model-00001-of-00004.safetensors",
+      "size": 5283287392,
+      "sha256": "01317e222b5a83509f2a8fc6c4b3296e777f32675bf8e2acd4eb21d71b2b9d12",
+      "git_blob": "ed0ce13707ca69658a8ee63bf69c50dfc65d6870"
+    },
+    {
+      "path": "model-00002-of-00004.safetensors",
+      "size": 5301856744,
+      "sha256": "e0f6b4a69ee441a8fbdf53586c5d888d8378cca1828a305641391c72e9ea08c9",
+      "git_blob": "a246dbb55f68d713dac6b41ad58ccb0eca33d891"
+    },
+    {
+      "path": "model-00003-of-00004.safetensors",
+      "size": 5360576128,
+      "sha256": "c10b2eaf46cc2067ad29cd467739d29d9477350ad6cd250bae8f63a632790c04",
+      "git_blob": "dce7ba785dc9d508a2beed188c81025145358143"
+    },
+    {
+      "path": "model-00004-of-00004.safetensors",
+      "size": 1588619104,
+      "sha256": "0748d520eab0fb5db39c9ea99c2b57dfd5d1e572da382a4fbb85dd50d6dfd166",
+      "git_blob": "4c871a244bd1c0b6c868c1574283bedf91230091"
+    },
+    {
+      "path": "model.safetensors.index.json",
+      "size": 67748,
+      "sha256": null,
+      "git_blob": "f919cf9106bfa88f76c5ba5783e141613eb94b13"
+    },
+    {
+      "path": "preprocessor_config.json",
+      "size": 390,
+      "sha256": null,
+      "git_blob": "2ea84a437d448ff71b08df68fdd949d5cc4ebb64"
+    },
+    {
+      "path": "tokenizer.json",
+      "size": 7032403,
+      "sha256": null,
+      "git_blob": "c6cc1014128b19d1fc46b1d30a23e3b1d35db421"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "size": 10868,
+      "sha256": null,
+      "git_blob": "d3d3763207692c78780f4bf42d4dadf49a5c8012"
+    },
+    {
+      "path": "video_preprocessor_config.json",
+      "size": 385,
+      "sha256": null,
+      "git_blob": "3ba673a5ad7d4d13f54155ecd38b2a94a6dac8fe"
+    },
+    {
+      "path": "vocab.json",
+      "size": 2776833,
+      "sha256": null,
+      "git_blob": "4783fe10ac3adce15ac8f358ef5462739852c569"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "model": "nvidia/Cosmos-Reason2-8B",
+  "revision": "a9fae2cf89dc64db96b12860417f0eb403013bb9",
+  "gpu": {
+    "index": 1,
+    "uuid": "GPU-ea95b882-a697-e779-2eee-dc6a77fefc37",
+    "visible_devices": 1,
+    "inventory": [
+      [
+        "0",
+        "GPU-5811958f-bb86-4389-2c2a-d24de890f99d",
+        "7464",
+        "0"
+      ],
+      [
+        "1",
+        "GPU-ea95b882-a697-e779-2eee-dc6a77fefc37",
+        "32359",
+        "0"
+      ]
+    ]
+  },
+  "dtype": "torch.bfloat16",
+  "torch": "2.14.1+cu130",
+  "transformers": "5.21.0",
+  "generation": {
+    "do_sample": false,
+    "max_new_tokens": 2048
+  },
+  "input_type": "text and numerical query results",
+  "solver_data": {
+    "baseline": "17df4573ca63de8b54e142088424c504da7951b0e5a006ecf2bcf79117b76731",
+    "reference": "710b4aa1203d2e3174c8765efb35c1a7cf9f90ed1a4ee2648c5e51ac5a1e1a34"
+  }
+}

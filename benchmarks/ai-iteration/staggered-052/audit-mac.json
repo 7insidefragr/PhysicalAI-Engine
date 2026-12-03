@@ -1,0 +1,10 @@
+{
+  "queries_replayed": [
+    "Q1"
+  ],
+  "fresh_restarts": 6,
+  "decision": "adopt",
+  "all_pairwise_metrics_and_frame_counts_reproduced": true,
+  "expected_roundoff_tolerance": 1e-10,
+  "parameters_sealed_before_all_validation_launches": true
+}

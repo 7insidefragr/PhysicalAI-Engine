@@ -10,6 +10,10 @@
 
 Status: `v0.2` — single benchmark, single geometry, held-out depth interpolation. See [Limitations](#limitations).
 
+## AI-selected solver experiment
+
+On a 0.52 m staggered-baffle case, Cosmos proposed changing fluid spacing from 36.67 to 30 mm. Four paired comparisons against independent numerical references improved spatial IoU by 0.082–0.125. The trial passed the budget, while the model predicted the wrong direction for regional water volume. [Experiment, trajectories and replay instructions](benchmarks/ai-iteration/staggered-052/)
+
 ## Run a new water depth or calibrate the splash
 
 A case configuration runs the frozen solver and 3-D correction, exports the predicted liquid volume and reports which checks have evidence. The offline calibration command tests shared surface thresholds on development and regression trajectories before considering an independent depth. In the first 13-frame impact window, both CPU and CUDA reconstructions covered more of the visible plume at low thresholds. Four experimental frames left droplet separation unresolved, so the program kept 0.50. [Commands, published inputs and results](benchmarks/test02/calibration/README.md) · [Machine decision](benchmarks/test02/calibration/results/offline/decision.json)

@@ -1,0 +1,18 @@
+{
+  "status": "closed",
+  "purpose": "Particle-ID based comparison of approach supply and subsequent lifting in rectangular 0.60 m case",
+  "baseline": "36.67/55 mm for water levels and window-scale distribution R&D",
+  "unverified": [
+    "experimental tongue outline",
+    "cost advantage of a default fast mode"
+  ],
+  "deferred": "Match entry time, height and incoming vertical velocity. A surviving lift gap motivates substep pressure-impulse comparison; a disappearing gap favors upstream-state differences.",
+  "heldout": "0.58 m sealed",
+  "evidence": {
+    "REPORT.md": "71bebfececeb575ea95353866dfde5354321ec47df658655c16f86916eca0e40",
+    "results.json": "70c0faa4f3a8a6d65e571077a3d48d83d851dc2e48f1679ba5b5e46f754ae459",
+    "upcrossing-map.png": "c79ce277e20a9a81024788c53a729028f6acccc68815f94ad26b798d936e5b82",
+    "upcrossing-060.zip": "1d183bfa8e7e1c8c8b17b5375c4a1e0f76254e6218c3cce9e11d0be89846cee5"
+  },
+  "next": "Independent model-selected evidence and a single-change trial on a different development geometry."
+}

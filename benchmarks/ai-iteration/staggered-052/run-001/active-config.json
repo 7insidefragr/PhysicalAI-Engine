@@ -1,0 +1,9 @@
+{
+  "case": "staggered-baffles-052",
+  "settings": {
+    "fluid_mm": 30.0,
+    "solid_mm": 55.0,
+    "steps_per_frame": 134
+  },
+  "decision_sha256": "0e2a7e02eaac9e3029edb83318dcb005ae13166c4e8e1016c29cdf8777024e42"
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "file": "chat_template.json",
+    "algorithm": "sha1",
+    "digest": "1081bacf1af7c7c6de4a585ce02cd0fd34e382da"
+  },
+  {
+    "file": "config.json",
+    "algorithm": "sha1",
+    "digest": "0e2df614c5fe1ad2b6b540c8625bebf2d7ec43ca"
+  },
+  {
+    "file": "generation_config.json",
+    "algorithm": "sha1",
+    "digest": "e116347d7ef42621c7a5957f82c015c38d939c1f"
+  },
+  {
+    "file": "merges.txt",
+    "algorithm": "sha1",
+    "digest": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0"
+  },
+  {
+    "file": "model-00001-of-00004.safetensors",
+    "algorithm": "sha256",
+    "digest": "01317e222b5a83509f2a8fc6c4b3296e777f32675bf8e2acd4eb21d71b2b9d12"
+  },
+  {
+    "file": "model-00002-of-00004.safetensors",
+    "algorithm": "sha256",
+    "digest": "e0f6b4a69ee441a8fbdf53586c5d888d8378cca1828a305641391c72e9ea08c9"
+  },
+  {
+    "file": "model-00003-of-00004.safetensors",
+    "algorithm": "sha256",
+    "digest": "c10b2eaf46cc2067ad29cd467739d29d9477350ad6cd250bae8f63a632790c04"
+  },
+  {
+    "file": "model-00004-of-00004.safetensors",
+    "algorithm": "sha256",
+    "digest": "0748d520eab0fb5db39c9ea99c2b57dfd5d1e572da382a4fbb85dd50d6dfd166"
+  },
+  {
+    "file": "model.safetensors.index.json",
+    "algorithm": "sha1",
+    "digest": "f919cf9106bfa88f76c5ba5783e141613eb94b13"
+  },
+  {
+    "file": "preprocessor_config.json",
+    "algorithm": "sha1",
+    "digest": "2ea84a437d448ff71b08df68fdd949d5cc4ebb64"
+  },
+  {
+    "file": "tokenizer.json",
+    "algorithm": "sha1",
+    "digest": "c6cc1014128b19d1fc46b1d30a23e3b1d35db421"
+  },
+  {
+    "file": "tokenizer_config.json",
+    "algorithm": "sha1",
+    "digest": "d3d3763207692c78780f4bf42d4dadf49a5c8012"
+  },
+  {
+    "file": "video_preprocessor_config.json",
+    "algorithm": "sha1",
+    "digest": "3ba673a5ad7d4d13f54155ecd38b2a94a6dac8fe"
+  },
+  {
+    "file": "vocab.json",
+    "algorithm": "sha1",
+    "digest": "4783fe10ac3adce15ac8f358ef5462739852c569"
+  }
+]

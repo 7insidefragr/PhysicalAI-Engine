@@ -1,0 +1,54 @@
+{
+  "utc": "2026-12-03T13:17:06.765244+00:00",
+  "request": {
+    "action": "query",
+    "tool": "metrics",
+    "args": {
+      "region": [
+        [
+          0.5,
+          0,
+          0.12
+        ],
+        [
+          1.4,
+          1,
+          0.65
+        ]
+      ],
+      "window": [
+        0.5,
+        0.8
+      ]
+    }
+  },
+  "result": {
+    "tool": "metrics",
+    "region_m": [
+      [
+        0.5,
+        0.0,
+        0.12
+      ],
+      [
+        1.4,
+        1.0,
+        0.65
+      ]
+    ],
+    "time_s": [
+      0.5,
+      0.8
+    ],
+    "value": {
+      "iou": 0.44687,
+      "volume_mae_L": 4.12352,
+      "mean_test_L": 31.73465,
+      "mean_reference_L": 35.85817,
+      "wet_intersection": 6363,
+      "wet_union": 14239,
+      "frames": 13,
+      "solve_s": 4.92631
+    }
+  }
+}

@@ -30,3 +30,17 @@ trained on the 100 train cases:
 The depth field is learnable from parameters alone; the impact force is not. Its timing
 and peak depend on the wave front hitting the box, which a global regression blurs.
 A learned simulator (GNN on particles or an FNO on the depth field) has to beat these numbers.
+
+## Autoregressive FNO (`train_fno.py`)
+
+Two previous depth maps + obstacle height map -> depth map 20 ms later (residual, 6.6 M
+parameters, 6-step push-forward curriculum, 80 epochs, 16.5 min on one RTX 4080 SUPER).
+Each test case is rolled out for 2 s from its initial depth map alone.
+
+| | train (16 cases) | interp | extrap |
+|---|---|---|---|
+| FNO rollout rel. L2 | 4.6 % | 11.8 % | 13.9 % |
+| kernel ridge baseline | - | 17.2 % | 24.9 % |
+
+A 2 s rollout takes 0.11 s on the GPU, against ~57 s for DFSPH (~500x). The gap between
+train and test (4.6 % vs 11.8 %) says the model is data-limited at 100 cases.

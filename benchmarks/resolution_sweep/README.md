@@ -34,6 +34,7 @@ H2 reflected bore crosses 0.30 m at 1.69 s.
 | fast  | 30 | 111 k | 34 s | 1.2 cm | 3.3 cm | 0.7 cm | 1.9 kPa | 22 kPa | 1.60 s |
 | fast  | 60 | 876 k | 70 s | 1.4 cm | 6.0 cm | 0.6 cm | 1.5 kPa | 15 kPa | 1.36 s |
 | fast  | 90 | 2.97 M | 326 s | 2.0 cm | 11.0 cm | 0.6 cm | 1.3 kPa | 14 kPa | 1.29 s |
+| fast  | 120 | 7.01 M | 984 s | 2.4 cm | 16.1 cm | 0.5 cm | 1.3 kPa | 19 kPa | 1.29 s |
 | dfsph | 30 | 111 k | 41 s | 1.0 cm | 4.5 cm | 0.9 cm | 2.0 kPa | 14 kPa | 1.69 s |
 | dfsph | 60 | 876 k | 63 s | 1.2 cm | 6.0 cm | 0.6 cm | 1.5 kPa | 14 kPa | 1.56 s |
 | dfsph | 90 | 2.97 M | 259 s | 1.3 cm | 8.6 cm | 0.7 cm | 1.8 kPa | 15 kPa | 1.53 s |

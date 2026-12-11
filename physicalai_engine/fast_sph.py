@@ -31,7 +31,9 @@ class FastTank:
     material_fluid = 1
 
     def __init__(self, spacing, height=0.55, scheme="wcsph", alpha=0.02, sound=28.0, cfl=0.4,
-                 density_tol=5e-4, divergence_tol=1e-3, max_iter=100, layers=3):
+                 density_tol=5e-4, divergence_tol=1e-3, max_iter=100, layers=3,
+                 water_x0=1.992, obstacle=((0.744 - 0.0805, 0.295, 0.0), (0.744 + 0.0805, 0.698, 0.161)),
+                 seed=0):
         if scheme not in ("wcsph", "dfsph"):
             raise ValueError(scheme)
         s = spacing
@@ -40,8 +42,9 @@ class FastTank:
         self.support_radius = h = 2 * s
         self.cfl, self.sound = cfl, sound
         self.density_tol, self.divergence_tol, self.max_iter = density_tol, divergence_tol, max_iter
-        water, volume = lattice([1.992, 0, 0], [3.22, 1, height], s)
-        obstacle, ocell = lattice([0.744 - 0.0805, 0.295, 0], [0.744 + 0.0805, 0.698, 0.161], s)
+        water, volume = lattice([water_x0, 0, 0], [L, W, height], s)
+        obstacle, ocell = lattice(list(obstacle[0]), list(obstacle[1]), s)
+        self.nobstacle = len(obstacle)
         d = layers * s
         walls = [lattice([-d, -d, -d], [L + d, W + d, 0], s),
                  lattice([-d, -d, 0], [0, W + d, H_TANK], s),
@@ -68,6 +71,8 @@ class FastTank:
         self.m_V, self.volb, self.density, self.pressure = f1(), f1(), f1(), f1()
         self.factor, self.kappa, self.ksum = f1(), f1(), f1()
         self.material, self.matb = ti.field(ti.i32, shape=n), ti.field(ti.i32, shape=n)
+        self.pid, self.pidb = ti.field(ti.i32, shape=n), ti.field(ti.i32, shape=n)
+        self.force = ti.Vector.field(3, ti.f32, shape=())
         self.nn = ti.field(ti.i32, shape=n)
         self.cell_of = ti.field(ti.i32, shape=n)
         self.count = ti.field(ti.i32, shape=cells)
@@ -79,7 +84,15 @@ class FastTank:
 
         self.x.from_numpy(np.vstack((water, solid)).astype("f4"))
         self.m_V.from_numpy(np.r_[np.full(self.nwater, volume), solid_vol].astype("f4"))
-        self.material.from_numpy((np.arange(n) < self.nwater).astype("i4"))
+        # 1 = fluid, 2 = obstacle, 0 = tank wall. Every "solid" test below is material != 1.
+        mat = np.zeros(n, "i4")
+        mat[:self.nwater] = 1
+        mat[self.nwater:self.nwater + self.nobstacle] = 2
+        self.material.from_numpy(mat)
+        # Fluid ids are a random permutation, so ids < k are a uniform random subset of k particles.
+        ids = np.arange(n, dtype="i4")
+        ids[:self.nwater] = np.random.default_rng(seed).permutation(self.nwater)
+        self.pid.from_numpy(ids)
         self.density.fill(RHO0)
         self.solver = self  # probes call self.t.solver.cubic_kernel
         self.time = 0.0
@@ -149,6 +162,7 @@ class FastTank:
             self.vb[k] = self.v[i]
             self.volb[k] = self.m_V[i]
             self.matb[k] = self.material[i]
+            self.pidb[k] = self.pid[i]
 
     @ti.kernel
     def _swap(self):
@@ -157,6 +171,26 @@ class FastTank:
             self.v[i] = self.vb[i]
             self.m_V[i] = self.volb[i]
             self.material[i] = self.matb[i]
+            self.pid[i] = self.pidb[i]
+
+    @ti.func
+    def _force_task(self, i, j, r, rn, ret: ti.template()):
+        if self.material[j] == 2:
+            ret += self.m_V[i] * self.m_V[j] * self.pressure[i] * self.grad_w(r, rn)
+
+    @ti.kernel
+    def _obstacle_force(self):
+        self.force[None] = ti.Vector([0.0, 0.0, 0.0])
+        for i in range(self.n):
+            if self.material[i] == 1 and self.pressure[i] > 0:
+                f = ti.Vector([0.0, 0.0, 0.0])
+                self.neighbours(i, self._force_task, f)
+                self.force[None] += f
+
+    def obstacle_force(self):
+        """Pressure force of the liquid on the obstacle (N), from the latest pressure field."""
+        self._obstacle_force()
+        return self.force[None].to_numpy()
 
     def sort(self):
         self._bin()

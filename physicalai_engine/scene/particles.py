@@ -43,6 +43,8 @@ class SceneParticles:
     peak_speed: float
     effective_viscosity: float
     warnings: list = field(default_factory=list)
+    # True for particles of single-layer (surface-sampled) bodies; only those use Akinci volumes.
+    solid_single_layer: np.ndarray = None
 
     @property
     def reserve(self):
@@ -143,7 +145,7 @@ def sample_body(shape, body, path, origin, spacing, lo, hi, warnings, budget):
                                   f"Body \"{body['id']}\" uses a single particle layer (surface sampling); fast "
                                   "impacts can leak through", "Prefer a watertight solid mesh with wall thickness "
                                   ">= 3 particle spacings.", "warning"))
-            return points[keep]
+            return points[keep], True
     axes = lattice_axes(blo - spacing, bhi + spacing, origin, spacing)
     shape_n = tuple(len(a) for a in axes)
     if math.prod(shape_n) > 4 * budget:
@@ -167,7 +169,7 @@ def sample_body(shape, body, path, origin, spacing, lo, hi, warnings, budget):
         warnings.append(issue(path, "body_under_resolved",
                               f"Body \"{body['id']}\" is only {thinnest:.4g} m thick, under 2 particle spacings",
                               "Its shape will be blocky and may leak. Use a finer particle_spacing.", "warning"))
-    return points
+    return points, False
 
 
 def region_points(region, base, spacing, lo, hi, path):
@@ -237,16 +239,17 @@ def build(spec, base):
         raise SceneError([issue("/simulation/particle_spacing", "too_many_particles",
                                 f"The domain holds {estimate:.3g} particle cells at this spacing",
                                 "Increase particle_spacing or shrink the domain.")])
-    shapes, solids, groups, ids = [], [], [], []
+    shapes, solids, groups, ids, surface = [], [], [], [], []
     for k, body in enumerate(spec["geometry"]):
         path = f"/geometry/{k}"
         try:
             shape = load_shape(body["shape"], base, s, name=body["id"])
         except GeometryError as error:
             raise SceneError([issue(f"{path}/shape", error.code, error.message, error.hint)]) from None
-        pts = sample_body(shape, body, path, lo, s, lo, hi, warnings, sim["max_particles"])
+        pts, single_layer = sample_body(shape, body, path, lo, s, lo, hi, warnings, sim["max_particles"])
         shapes.append(shape)
         solids.append(pts)
+        surface.append(np.full(len(pts), single_layer))
         groups.append(np.full(len(pts), k, np.int32))
         ids.append(body["id"])
     if spec["domain"].get("wall_particles", True):
@@ -258,10 +261,12 @@ def build(spec, base):
                 pts = pts[~np.isfinite(gap)]
             placed = pts if placed is None else np.vstack([placed, pts])
             solids.append(pts)
+            surface.append(np.zeros(len(pts), bool))
             groups.append(np.full(len(pts), len(ids), np.int32))
             ids.append(name)
     solid = np.vstack(solids) if solids else np.zeros((0, 3))
     group = np.concatenate(groups) if groups else np.zeros(0, np.int32)
+    single_layer = np.concatenate(surface) if surface else np.zeros(0, bool)
 
     fluid, fluid_volume = np.zeros((0, 3)), np.zeros(0)
     for k, region in enumerate(spec["fluid"]["regions"]):
@@ -346,7 +351,7 @@ def build(spec, base):
         dt_max = min(dt_max, 0.125 * (2 * s) ** 2 / nu)
     per_frame = max(1, math.ceil(sim["output_interval"] / dt_max - 1e-9))
     built = SceneParticles(spec, s, fluid, fluid_volume, solid, group, ids, inflows, sim["output_interval"] / per_frame,
-                           per_frame, float(c), float(peak), float(nu), warnings)
+                           per_frame, float(c), float(peak), float(nu), warnings, single_layer)
     if built.total > sim["max_particles"]:
         raise SceneError([issue("/simulation/max_particles", "too_many_particles",
                                 f"The scene needs {built.total} particles (fluid {len(fluid)}, solid {len(solid)}, "

@@ -52,6 +52,7 @@ class SceneTank:
         self.nwater = len(built.fluid)
         self.reserve = built.reserve
         self.nsolid = len(built.solid)
+        self.built_single_layer = built.solid_single_layer
         n = self.nwater + self.reserve + self.nsolid
         self.n = n
         self.nbodies = max(1, len(built.body_ids))
@@ -88,7 +89,8 @@ class SceneTank:
         self.is_dynamic.from_numpy((mat == FLUID).astype("i4"))
         self.group.from_numpy(np.r_[np.full(self.nwater + self.reserve, -1), built.solid_group].astype("i4"))
         reserve_vol = [np.full(len(f.template) * f.emissions, f.cell_volume) for f in built.inflows]
-        vol = np.r_[built.fluid_volume, *reserve_vol, np.full(self.nsolid, s ** 3)].astype("f4")
+        # np.concatenate, not np.r_[a, *b, c]: starred subscripts need Python 3.11 and the package supports 3.9.
+        vol = np.concatenate([built.fluid_volume, *reserve_vol, np.full(self.nsolid, s ** 3)]).astype("f4")
         self.m_V.from_numpy(vol)
         self.m.from_numpy(vol * rho0)
         self.density.fill(rho0)
@@ -177,8 +179,21 @@ class SceneTank:
                 self.m_V[p] = 1.0 / total
 
     def _boundary_volumes(self):
-        """Akinci et al. 2012 boundary volumes, so irregular or layered wall sampling weighs correctly."""
+        """Akinci et al. 2012 volumes for single-layer (surface-sampled) bodies only.
+
+        On a wall three or more lattice layers thick, 1 / sum(W) over-weights the front layer:
+        liquid resting on such a floor reads ~2.6 % over-dense and the free surface lifts by
+        centimetres. Lattice-filled bodies and domain walls therefore keep their cell volume.
+        """
+        single = self.built_single_layer
+        if single is None or not single.any():
+            return
+        lattice_volume = self.m_V.to_numpy()
         self._boundary_volume_kernel()
+        akinci = self.m_V.to_numpy()
+        solid = slice(self.n - self.nsolid, self.n)
+        lattice_volume[solid] = np.where(single, akinci[solid], lattice_volume[solid])
+        self.m_V.from_numpy(lattice_volume)
 
     @ti.func
     def _force_task(self, p_i, p_j, ret: ti.template()):

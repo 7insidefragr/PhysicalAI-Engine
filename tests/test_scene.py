@@ -246,6 +246,8 @@ class SmokeRunTest(unittest.TestCase):
             self.assertAlmostEqual(vol[-1], vol[0], places=9)  # closed tank: no liquid lost
             depth = results["wave_gauges"]["G1"]["depth_m"]
             self.assertAlmostEqual(depth[0], 0.2, delta=0.03)
+            # Three-layer floor with lattice volumes: still water must not lift (Akinci volumes lifted it).
+            self.assertAlmostEqual(depth[-1], depth[0], delta=0.01)
             fz = results["forces"]["floor"]["force_n"][-1][2]
             weight = 1000 * 9.81 * vol[0]
             self.assertLess(fz, 0)  # water pushes the floor down

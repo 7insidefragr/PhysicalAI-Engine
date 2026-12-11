@@ -16,6 +16,7 @@ Per case (``case-XXXX.npz``):
 * ``heightmap``  (T=201, 64, 20) float16  water volume per unit area (m) in 5.03 x 5 cm columns, every 10 ms
 * ``force``      (2001, 3) float32       liquid pressure force on the obstacle (N), every 1 ms
 * ``snapshots``  (41, K, 6) float16      positions and velocities of a fixed random subset of K liquid particles, every 50 ms
+* ``volume``     (101, 4, 64, 20, 24) float16  3-D liquid volume fraction and velocity (u, v, w) in ~5 cm cells up to z = 1.2 m, every 20 ms
 * ``params``, ``meta`` (JSON strings)
 """
 import argparse
@@ -29,6 +30,7 @@ import taichi as ti
 
 L, W = 3.22, 1.0
 NX, NY = 64, 20
+NZ, ZTOP = 24, 1.2  # 3-D volume grid: 64 x 20 x 24 cells of ~5 cm, up to z = 1.2 m
 TRAIN = dict(depth=(0.30, 0.70), length=(0.80, 1.60), obs_x=(0.40, 1.30), obs_y=(0.25, 0.75),
              obs_lx=(0.10, 0.30), obs_ly=(0.15, 0.50), obs_h=(0.08, 0.30))
 EXTRAP = dict(depth=(0.70, 0.80), obs_h=(0.30, 0.40), obs_ly=(0.50, 0.70))
@@ -73,6 +75,35 @@ class Recorder:
         self.k = k
         self.hm = ti.field(ti.f32, shape=(NX, NY))
         self.snap = ti.Vector.field(6, ti.f32, shape=k)
+        self.vol = ti.Vector.field(4, ti.f32, shape=(NX, NY, NZ))  # sum V, sum V*u, sum V*v, sum V*w
+
+    @ti.kernel
+    def volume(self):
+        for a, b, c in self.vol:
+            self.vol[a, b, c] = ti.Vector([0.0, 0.0, 0.0, 0.0])
+        for i in range(self.t.n):
+            if self.t.material[i] == 1:
+                # Cloud-in-cell (trilinear) deposit: a 1 cm lattice binned into 5 cm cells aliases otherwise.
+                p, v = self.t.x[i], self.t.v[i]
+                g = ti.Vector([p[0] / (L / NX), p[1] / (W / NY), p[2] / (ZTOP / NZ)]) - 0.5
+                base = ti.cast(ti.floor(g), ti.i32)
+                f = g - base
+                m = self.t.m_V[i]
+                q = ti.Vector([m, m * v[0], m * v[1], m * v[2]])
+                for da, db, dc in ti.static(ti.ndrange(2, 2, 2)):
+                    w = (f[0] if da else 1 - f[0]) * (f[1] if db else 1 - f[1]) * (f[2] if dc else 1 - f[2])
+                    a = ti.min(NX - 1, ti.max(0, base[0] + da))
+                    b = ti.min(NY - 1, ti.max(0, base[1] + db))
+                    c = ti.min(NZ - 1, ti.max(0, base[2] + dc))
+                    self.vol[a, b, c] += w * q
+
+    def volume_fields(self):
+        """(4, NX, NY, NZ): liquid volume fraction and volume-averaged velocity (m/s)."""
+        self.volume()
+        s = self.vol.to_numpy()
+        frac = s[..., 0] / ((L / NX) * (W / NY) * (ZTOP / NZ))
+        vel = s[..., 1:] / np.maximum(s[..., :1], 1e-12)
+        return np.concatenate([frac[None], np.moveaxis(vel, -1, 0)], 0)
 
     @ti.kernel
     def heightmap(self):
@@ -106,12 +137,15 @@ def simulate(case, spacing, duration, k_snap, path):
     hms, forces, snaps = [], [np.zeros(3, "f4")], []
     rec.heightmap(); hms.append(rec.hm.to_numpy())
     rec.snapshot(); snaps.append(rec.snap.to_numpy())
+    vols = [rec.volume_fields()]
     status = "ok"
     for ms in range(1, nms + 1):
         tank.advance_ms()
         forces.append(tank.obstacle_force())
         if ms % 10 == 0:
             rec.heightmap(); hms.append(rec.hm.to_numpy())
+        if ms % 20 == 0:
+            vols.append(rec.volume_fields())
         if ms % 50 == 0:
             rec.snapshot(); snaps.append(rec.snap.to_numpy())
             vmax = tank.max_speed()
@@ -123,7 +157,8 @@ def simulate(case, spacing, duration, k_snap, path):
                 steps=tank.steps, solver_iterations=tank.iterations, simulated_s=ms / 1000,
                 wall_s=time.perf_counter() - started, snapshot_particles=k)
     np.savez_compressed(path, heightmap=np.array(hms, "f2"), force=np.array(forces, "f4"),
-                        snapshots=np.array(snaps, "f2"), heightmap_dt=0.01, force_dt=0.001, snapshot_dt=0.05,
+                        snapshots=np.array(snaps, "f2"), volume=np.array(vols, "f2"), volume_dt=0.02,
+                        volume_grid=np.array([NX, NY, NZ, L, W, ZTOP]), heightmap_dt=0.01, force_dt=0.001, snapshot_dt=0.05,
                         params=json.dumps(case), meta=json.dumps(meta))
     return meta
 

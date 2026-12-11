@@ -10,6 +10,10 @@
 
 Status: `v0.2` — single benchmark, single geometry, held-out depth interpolation. See [Limitations](#limitations).
 
+## Describe a scene from CAD, let an agent drive it
+
+A versioned JSON scene spec takes STL/OBJ/STEP geometry, the initial water, inflows, outlets and the outputs you want (wave gauges, pressure probes, forces on bodies or walls, free surface). An LLM agent writes the spec through four tools (`get_scene_guide`, `inspect_geometry`, `validate_scene`, `run_scene`), available as function-calling definitions or an MCP server. Validation returns each error with its JSON path and a fix. [Schema, agent guide, examples and checks](examples/scenes/README.md)
+
 ## AI-selected solver benchmark
 
 On a 0.52 m staggered-baffle case, Cosmos proposed changing fluid spacing from 36.67 to 30 mm. Four paired comparisons against independent numerical references improved spatial IoU by 0.082–0.125. The trial passed the budget, while the model predicted the wrong direction for regional water volume. [Experiment, trajectories and replay instructions](benchmarks/ai-iteration/staggered-052/)

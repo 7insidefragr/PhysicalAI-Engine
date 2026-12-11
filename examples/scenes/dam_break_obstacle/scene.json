@@ -1,0 +1,27 @@
+{
+  "spec_version": "1.0",
+  "name": "SPHERIC Test 02 dam break with box obstacle (from STL)",
+  "description": "3.22 x 1 m tank, 0.55 m water column at the far end, collapses onto a 161 x 403 x 161 mm box. The tank is the domain itself; the obstacle comes from a millimetre STL. Gauges H2/H4 match the SPHERIC benchmark.",
+  "domain": {"min": [0, 0, 0], "max": [3.22, 1.0, 2.0]},
+  "geometry": [
+    {
+      "id": "obstacle",
+      "role": "obstacle",
+      "shape": {"type": "mesh", "path": "obstacle.stl", "unit": "mm",
+                "transform": {"translate": [0.6635, 0.295, 0.0]}}
+    }
+  ],
+  "fluid": {
+    "material": {"density": 1000, "kinematic_viscosity": 1e-6, "speed_of_sound": 28},
+    "regions": [{"type": "fill_level", "level": 0.55, "xy_min": [1.992, 0.0], "xy_max": [3.22, 1.0]}]
+  },
+  "simulation": {"duration": 2.0, "output_interval": 0.025, "particle_spacing": 0.055, "backend": "auto"},
+  "outputs": {
+    "wave_gauges": [{"id": "H2", "x": 0.992, "y": 0.5}, {"id": "H4", "x": 2.638, "y": 0.5}],
+    "pressure_probes": [{"id": "front_low", "position": [0.84, 0.5, 0.03]},
+                        {"id": "front_mid", "position": [0.84, 0.5, 0.10]}],
+    "forces": [{"id": "obstacle_load", "geometry": "obstacle"}],
+    "free_surface": {"particles": true, "height_map": {"resolution": 0.055}},
+    "fluid_volume": true
+  }
+}

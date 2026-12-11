@@ -10,6 +10,10 @@
 
 状态：`v0.2` —— 单一 benchmark、单一几何、留出水深插值。见[局限](#局限)。
 
+## 用 CAD 描述工况，交给 Agent 驱动
+
+带版本号的 JSON 场景规范可以引用 STL/OBJ/STEP 几何，声明初始水体、入流、出流边界和需要的输出（浪高仪、压力测点、物体或壁面受力、自由液面）。LLM Agent 通过四个工具（`get_scene_guide`、`inspect_geometry`、`validate_scene`、`run_scene`）生成并运行规范，工具既有函数调用定义，也有 MCP 服务。校验会给出每个错误的 JSON 路径和修复方法。[规范、Agent 说明、示例和验证](examples/scenes/README.md)
+
 ## AI 自主选参 benchmark
 
 在 0.52 m 双错列挡板工况中，Cosmos 自选证据，提出把流体粒距从 36.67 mm 调到 30 mm。四种配对的撞击区三维 IoU 均提高了 0.082–0.125。候选通过限时验收，模型对区域水量变化方向的解释被复算推翻。[运行记录、八条轨迹和复现入口](benchmarks/ai-iteration/staggered-052/)

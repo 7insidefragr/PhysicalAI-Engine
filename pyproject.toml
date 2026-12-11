@@ -29,10 +29,14 @@ Issues = "https://github.com/7insidefragr/PhysicalAI-Engine/issues"
 [project.optional-dependencies]
 benchmark = ["matplotlib>=3.6,<4", "xlrd>=2,<3"]
 replay = ["scipy>=1.9,<2", "scikit-image>=0.20,<1", "pillow>=10.2", "imageio-ffmpeg>=0.5,<1"]
+scene = ["scipy>=1.9,<2", "jsonschema>=4.18,<5"]
+cad = ["gmsh>=4.11,<5"]
+agent = ["scipy>=1.9,<2", "jsonschema>=4.18,<5", "mcp>=1.2,<2"]
 
 [tool.setuptools.packages.find]
 include = ["physicalai_engine*"]
 
 [tool.setuptools.package-data]
 physicalai_engine = ["splash_policy.json"]
+"physicalai_engine.scene" = ["scene-v1.schema.json", "AGENT_GUIDE.md"]
 "physicalai_engine.vendor.wcsph" = ["LICENSE.txt"]

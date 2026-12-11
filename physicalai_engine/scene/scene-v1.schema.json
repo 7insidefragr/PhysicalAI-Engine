@@ -1,0 +1,661 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/7insidefragr/PhysicalAI-Engine/scene-v1.schema.json",
+  "title": "PhysicalAI-Engine scene spec v1",
+  "description": "One free-surface water simulation for the Taichi WCSPH solver. All lengths are metres, times seconds, SI units throughout, z axis points up and gravity is -z unless overridden. Geometry file paths are relative to the folder of the scene file. Produce this document, call validate_scene, fix every error it reports, then call run_scene.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spec_version",
+    "domain",
+    "fluid",
+    "simulation",
+    "outputs"
+  ],
+  "properties": {
+    "spec_version": {
+      "const": "1.0",
+      "description": "Must be exactly \"1.0\"."
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Short human-readable case name, e.g. \"dam break with box obstacle\"."
+    },
+    "description": {
+      "type": "string",
+      "description": "Free text: what the user asked for and any assumptions you made. Not used by the solver."
+    },
+    "gravity": {
+      "$ref": "#/$defs/vec3",
+      "default": [
+        0,
+        0,
+        -9.81
+      ],
+      "description": "Gravitational acceleration vector, m/s^2."
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max"
+      ],
+      "description": "Axis-aligned simulation box in world coordinates. Particles cannot exist outside it. The box faces act as walls (default) or open outflow boundaries. For a rectangular tank, the domain itself can be the tank and no tank geometry is needed.",
+      "properties": {
+        "min": {
+          "$ref": "#/$defs/vec3",
+          "description": "Lower corner [x, y, z], metres."
+        },
+        "max": {
+          "$ref": "#/$defs/vec3",
+          "description": "Upper corner [x, y, z], metres. Leave head room above the highest expected splash."
+        },
+        "walls": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Behaviour of each domain face. \"slip\": impermeable frictionless wall. \"open\": fluid that leaves is removed (outflow). Default: all slip except z_max, which is open.",
+          "properties": {
+            "x_min": {
+              "$ref": "#/$defs/wall"
+            },
+            "x_max": {
+              "$ref": "#/$defs/wall"
+            },
+            "y_min": {
+              "$ref": "#/$defs/wall"
+            },
+            "y_max": {
+              "$ref": "#/$defs/wall"
+            },
+            "z_min": {
+              "$ref": "#/$defs/wall"
+            },
+            "z_max": {
+              "$ref": "#/$defs/wall"
+            }
+          }
+        },
+        "wall_particles": {
+          "type": "boolean",
+          "default": true,
+          "description": "Represent slip faces with 3 layers of boundary particles (recommended; gives correct wall pressure and lets you measure forces on faces as geometry \"domain.x_min\" etc.). false = position clamping only, as in the original Test 02 solver."
+        }
+      }
+    },
+    "geometry": {
+      "type": "array",
+      "default": [],
+      "description": "Rigid, static solid bodies the water interacts with: tanks, obstacles, baffles, piers. Each becomes a set of boundary particles.",
+      "items": {
+        "$ref": "#/$defs/body"
+      }
+    },
+    "fluid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regions"
+      ],
+      "description": "The single liquid in the scene and where it starts. v1 supports one liquid.",
+      "properties": {
+        "material": {
+          "type": "object",
+          "additionalProperties": false,
+          "default": {},
+          "description": "Physical properties. Defaults are fresh water at 20 C.",
+          "properties": {
+            "density": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1000.0,
+              "description": "Rest density, kg/m^3."
+            },
+            "kinematic_viscosity": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1e-06,
+              "description": "m^2/s. Water 1e-6."
+            },
+            "surface_tension": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0.0,
+              "description": "Cohesion coefficient of the Akinci model. Leave 0 for metre-scale flows."
+            },
+            "speed_of_sound": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Artificial sound speed of the weakly compressible model, m/s. Omit to use 10x the estimated peak flow speed. Larger is stiffer, more accurate and slower."
+            }
+          }
+        },
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Initial liquid volumes. Overlapping regions are merged. Liquid is never placed inside solid geometry.",
+          "items": {
+            "$ref": "#/$defs/fluid_region"
+          }
+        },
+        "initial_velocity": {
+          "$ref": "#/$defs/vec3",
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "description": "Initial velocity of all initial liquid, m/s."
+        }
+      }
+    },
+    "inflows": {
+      "type": "array",
+      "default": [],
+      "description": "Inlets that inject liquid at a fixed speed. Liquid is created at the upstream face of the inlet box and driven at the given velocity while inside it.",
+      "items": {
+        "$ref": "#/$defs/inflow"
+      }
+    },
+    "simulation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "duration",
+        "particle_spacing"
+      ],
+      "properties": {
+        "duration": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "description": "Physical time to simulate, s. Must be a whole multiple of output_interval."
+        },
+        "output_interval": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.025,
+          "description": "Time between recorded output frames, s."
+        },
+        "particle_spacing": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Initial distance between liquid particles, m. This is the resolution. Roughly: smallest feature you need resolved / 3. Halving it gives ~8x particles and ~16x run time. Typical 0.01-0.05 for tank-scale (1-5 m) scenes."
+        },
+        "backend": {
+          "enum": [
+            "auto",
+            "cuda",
+            "cpu"
+          ],
+          "default": "auto",
+          "description": "\"auto\" uses CUDA when an NVIDIA GPU is present, else CPU."
+        },
+        "max_particles": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 2000000,
+          "description": "Safety cap on liquid + solid particles. validate_scene reports the expected count."
+        },
+        "cfl": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5,
+          "default": 0.24,
+          "description": "Courant number for the time step. Leave the default unless the run blows up."
+        },
+        "artificial_viscosity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.02,
+          "description": "Monaghan artificial viscosity alpha. Damps particle noise; 0.01-0.05 is typical. 0 reproduces the original inviscid Test 02 solver and can let still water boil."
+        },
+        "seed": {
+          "type": "integer",
+          "default": 0,
+          "description": "Reserved for stochastic options. The solver is deterministic on CPU."
+        }
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What to measure. At least one entry is required. Every output is sampled once per output_interval.",
+      "minProperties": 1,
+      "properties": {
+        "wave_gauges": {
+          "type": "array",
+          "description": "Vertical wave probes. Reports the free-surface elevation z (metres, world coordinates) above the (x, y) point, and depth = elevation - domain.min z.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "x",
+              "y"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "pressure_probes": {
+          "type": "array",
+          "description": "Point pressure sensors, Pa (gauge pressure, 0 at the free surface). Place them on or within one particle spacing of a wall face, on the wet side. WCSPH pressure is noisy: compare peaks and impulses, not single samples.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "position"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "position": {
+                "$ref": "#/$defs/vec3"
+              }
+            }
+          }
+        },
+        "forces": {
+          "type": "array",
+          "description": "Total hydrodynamic force vector, N, exerted by the liquid on one geometry body, averaged over each output interval. Also reports the peak magnitude.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "geometry"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "geometry": {
+                "type": "string",
+                "description": "id of an entry in geometry[], or a slip domain face: \"domain.x_min\", \"domain.x_max\", \"domain.y_min\", \"domain.y_max\", \"domain.z_min\" (floor), \"domain.z_max\"."
+              }
+            }
+          }
+        },
+        "free_surface": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Shape of the liquid over time.",
+          "properties": {
+            "particles": {
+              "type": "boolean",
+              "default": false,
+              "description": "Save every liquid particle position per frame (free_surface.npz). Large for big runs."
+            },
+            "height_map": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "resolution"
+              ],
+              "description": "Free-surface elevation sampled on a regular x-y grid per frame.",
+              "properties": {
+                "resolution": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Grid spacing, m. Should be >= particle_spacing."
+                },
+                "min": {
+                  "$ref": "#/$defs/vec2",
+                  "description": "[x, y] lower corner. Default: domain."
+                },
+                "max": {
+                  "$ref": "#/$defs/vec2",
+                  "description": "[x, y] upper corner. Default: domain."
+                }
+              }
+            }
+          }
+        },
+        "fluid_volume": {
+          "type": "boolean",
+          "default": true,
+          "description": "Report liquid volume in the domain per frame (detects leaks and outflow)."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "vec2": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+      "description": "Identifier: letter first, then letters, digits, _ . -"
+    },
+    "wall": {
+      "enum": [
+        "slip",
+        "open"
+      ]
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Applied after unit conversion, in this order: scale, rotate about the world origin (X then Y then Z, degrees), translate (metres).",
+      "properties": {
+        "scale": {
+          "oneOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "$ref": "#/$defs/vec3"
+            }
+          ],
+          "default": 1
+        },
+        "rotate_deg": {
+          "$ref": "#/$defs/vec3",
+          "default": [
+            0,
+            0,
+            0
+          ]
+        },
+        "translate": {
+          "$ref": "#/$defs/vec3",
+          "default": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "shape": {
+      "description": "A solid shape: a CAD/mesh file or an analytic primitive.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "path"
+          ],
+          "title": "mesh file",
+          "properties": {
+            "type": {
+              "const": "mesh"
+            },
+            "path": {
+              "type": "string",
+              "pattern": "(?i)\\.(stl|obj|step|stp|iges|igs)$",
+              "description": "STL (ASCII or binary), OBJ, STEP or IGES file, relative to the scene file. STEP/IGES need the optional gmsh package."
+            },
+            "unit": {
+              "enum": [
+                "m",
+                "cm",
+                "mm",
+                "in",
+                "ft"
+              ],
+              "default": "m",
+              "description": "Length unit of the coordinates inside the file. Most CAD exports are mm. Use inspect_geometry to check."
+            },
+            "transform": {
+              "$ref": "#/$defs/transform"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "min",
+            "max"
+          ],
+          "title": "box",
+          "properties": {
+            "type": {
+              "const": "box"
+            },
+            "min": {
+              "$ref": "#/$defs/vec3"
+            },
+            "max": {
+              "$ref": "#/$defs/vec3"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "base_center",
+            "radius",
+            "height"
+          ],
+          "title": "cylinder",
+          "properties": {
+            "type": {
+              "const": "cylinder"
+            },
+            "base_center": {
+              "$ref": "#/$defs/vec3",
+              "description": "Centre of the bottom disc."
+            },
+            "radius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "axis": {
+              "enum": [
+                "x",
+                "y",
+                "z"
+              ],
+              "default": "z"
+            }
+          }
+        }
+      ]
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "shape"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "role": {
+          "enum": [
+            "container",
+            "obstacle"
+          ],
+          "default": "obstacle",
+          "description": "Intent only (for reports). Both are rigid static walls."
+        },
+        "shape": {
+          "$ref": "#/$defs/shape"
+        },
+        "sampling": {
+          "enum": [
+            "auto",
+            "solid",
+            "surface"
+          ],
+          "default": "auto",
+          "description": "How the body becomes particles. \"solid\": fill the closed volume (a shell of wall_layers near the surface). Needs a watertight mesh. \"surface\": sample the triangles, for open/thin sheet meshes such as an open tank exported as surfaces. \"auto\": solid if watertight, else surface."
+        },
+        "wall_layers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "default": 3,
+          "description": "Thickness of the boundary shell in particle spacings. 3 prevents leaks for fast impacts."
+        }
+      }
+    },
+    "fluid_region": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "min",
+            "max"
+          ],
+          "title": "box of liquid",
+          "properties": {
+            "type": {
+              "const": "box"
+            },
+            "min": {
+              "$ref": "#/$defs/vec3"
+            },
+            "max": {
+              "$ref": "#/$defs/vec3"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "level"
+          ],
+          "title": "fill to a still-water level",
+          "description": "All free space below the level z inside the xy bounds (default: whole domain), outside solids. Use for 'tank filled to 0.4 m'. With a container mesh, give xy bounds that lie inside the container, or use type shape with the cavity.",
+          "properties": {
+            "type": {
+              "const": "fill_level"
+            },
+            "level": {
+              "type": "number",
+              "description": "Still-water surface elevation z, metres (world coordinates, not depth)."
+            },
+            "xy_min": {
+              "$ref": "#/$defs/vec2"
+            },
+            "xy_max": {
+              "$ref": "#/$defs/vec2"
+            },
+            "z_min": {
+              "type": "number",
+              "description": "Bottom of the fill. Default domain.min z."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "shape"
+          ],
+          "title": "liquid filling a closed shape",
+          "description": "Liquid fills the inside of a closed mesh or primitive, optionally only below level.",
+          "properties": {
+            "type": {
+              "const": "shape"
+            },
+            "shape": {
+              "$ref": "#/$defs/shape"
+            },
+            "level": {
+              "type": "number",
+              "description": "Optional: cut the liquid off above this z."
+            }
+          }
+        }
+      ]
+    },
+    "inflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "min",
+        "max",
+        "direction",
+        "speed"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "min": {
+          "$ref": "#/$defs/vec3",
+          "description": "Lower corner of the inlet box. Make it at least 3 particle spacings long in the flow direction."
+        },
+        "max": {
+          "$ref": "#/$defs/vec3"
+        },
+        "direction": {
+          "enum": [
+            "+x",
+            "-x",
+            "+y",
+            "-y",
+            "+z",
+            "-z"
+          ],
+          "description": "Flow direction (axis-aligned)."
+        },
+        "speed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Inflow speed, m/s. Volume flow rate = speed x inlet cross-section area."
+        },
+        "start": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "description": "Time the inlet opens, s."
+        },
+        "end": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Time the inlet closes, s. Default: end of simulation."
+        }
+      }
+    }
+  }
+}

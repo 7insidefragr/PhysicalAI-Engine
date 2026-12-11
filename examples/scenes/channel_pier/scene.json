@@ -1,0 +1,22 @@
+{
+  "spec_version": "1.0",
+  "name": "Open channel flow past a cylindrical bridge pier",
+  "description": "3 m long, 0.6 m wide channel with 0.15 m of still water. An inlet at x = 0 pushes water in at 0.5 m/s; the downstream end is open. A 100 mm pier (millimetre STL) stands at mid-channel. Outputs: water level upstream and downstream of the pier, and the drag force on it.",
+  "domain": {"min": [0, 0, 0], "max": [3.0, 0.6, 0.6], "walls": {"x_max": "open"}},
+  "geometry": [
+    {"id": "pier", "role": "obstacle",
+     "shape": {"type": "mesh", "path": "pier.stl", "unit": "mm", "transform": {"translate": [1.5, 0.3, 0.0]}}}
+  ],
+  "fluid": {
+    "regions": [{"type": "fill_level", "level": 0.15}]
+  },
+  "inflows": [
+    {"id": "inlet", "min": [0.0, 0.0, 0.0], "max": [0.15, 0.6, 0.15], "direction": "+x", "speed": 0.5}
+  ],
+  "simulation": {"duration": 2.0, "output_interval": 0.05, "particle_spacing": 0.02},
+  "outputs": {
+    "wave_gauges": [{"id": "upstream", "x": 1.3, "y": 0.3}, {"id": "downstream", "x": 1.8, "y": 0.3}],
+    "forces": [{"id": "pier_drag", "geometry": "pier"}],
+    "fluid_volume": true
+  }
+}

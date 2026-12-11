@@ -288,7 +288,11 @@ def semantic_issues(s):
                                 "It adds cost without detail. Use resolution >= particle_spacing.", "warning"))
         nx = (hm.get("max", hi[:2])[0] - hm.get("min", lo[:2])[0]) / hm["resolution"]
         ny = (hm.get("max", hi[:2])[1] - hm.get("min", lo[:2])[1]) / hm["resolution"]
-        if nx * ny > 250_000:
+        if nx < 1 or ny < 1:
+            issues.append(issue("/outputs/free_surface/height_map", "height_map_empty",
+                                f"The height map has no sample along {'x' if nx < 1 else 'y'}: max must exceed min "
+                                "by at least one resolution step", "Check min/max or use a smaller resolution."))
+        elif nx * ny > 250_000:
             issues.append(issue("/outputs/free_surface/height_map/resolution", "height_map_too_large",
                                 f"the height map would have {nx * ny:.3g} points", "Use a coarser resolution."))
     for k, inflow in enumerate(s["inflows"]):

@@ -153,6 +153,22 @@ class ValidationTest(unittest.TestCase):
         hint = [e for e in report["errors"] if e["code"] == "unknown_geometry"][0]["hint"]
         self.assertIn("pillar", hint)
 
+    def test_empty_height_map_is_rejected(self):
+        scene = minimal_scene()
+        scene["outputs"]["free_surface"] = {"height_map": {"resolution": 0.1, "min": [0.5, 0.2], "max": [0.5, 0.4]}}
+        self.assertIn(("/outputs/free_surface/height_map", "height_map_empty"), self.codes(self.validate(scene)))
+
+    def test_body_lattice_budget_checked_before_allocation(self):
+        scene = minimal_scene(geometry=[{"id": "big", "shape": {"type": "box", "min": [0, 0, 0], "max": [1, 0.5, 0.6]}}])
+        scene["simulation"]["max_particles"] = 100
+        codes = {c for _, c in self.codes(self.validate(scene))}
+        self.assertIn("too_many_particles", codes)
+
+    def test_inflow_skips_a_layer_already_filled_with_liquid(self):
+        from physicalai_engine.scene import particles, spec
+        s, _, base = spec.check(EXAMPLES / "channel_pier" / "scene.json")
+        self.assertTrue(particles.build(s, base).inflows[0].first_layer_filled)
+
     def test_wrong_unit_is_caught_during_planning(self):
         tmp = Path(tempfile.mkdtemp())
         geo.write_stl(tmp / "block.stl", geo.box_triangles([0, 0, 0], [100, 100, 100]))

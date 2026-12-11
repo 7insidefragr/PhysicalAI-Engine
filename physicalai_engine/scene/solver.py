@@ -97,7 +97,7 @@ class SceneTank:
         self.inflows = []
         offset = self.nwater
         for f in built.inflows:
-            self.inflows.append(dict(spec=f, first=offset, size=len(f.template), emitted=0))
+            self.inflows.append(dict(spec=f, first=offset, size=len(f.template), emitted=int(f.first_layer_filled)))
             offset += len(f.template) * f.emissions
         self.time = 0.0
         self.track_forces = False

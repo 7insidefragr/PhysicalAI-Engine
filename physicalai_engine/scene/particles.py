@@ -24,6 +24,7 @@ class Inflow:
     start: float
     end: float
     emissions: int
+    first_layer_filled: bool = False
 
 
 @dataclass
@@ -115,7 +116,7 @@ def erode(mask, layers):
     return out
 
 
-def sample_body(shape, body, path, origin, spacing, lo, hi, warnings):
+def sample_body(shape, body, path, origin, spacing, lo, hi, warnings, budget):
     margin = 4 * spacing
     blo = np.maximum(shape.bounds[0], lo - margin)
     bhi = np.minimum(shape.bounds[1], hi + margin)
@@ -145,6 +146,11 @@ def sample_body(shape, body, path, origin, spacing, lo, hi, warnings):
             return points[keep]
     axes = lattice_axes(blo - spacing, bhi + spacing, origin, spacing)
     shape_n = tuple(len(a) for a in axes)
+    if math.prod(shape_n) > 4 * budget:
+        raise SceneError([issue(path, "too_many_particles",
+                                f"Body \"{body['id']}\" needs a {math.prod(shape_n):.3g}-cell voxel lattice at "
+                                f"particle_spacing {spacing} m, above 4 x max_particles",
+                                "Increase particle_spacing, crop the body to the domain, or raise max_particles.")])
     if 0 in shape_n:
         inside = np.zeros(shape_n, bool)
     else:
@@ -226,6 +232,11 @@ def build(spec, base):
     s = float(sim["particle_spacing"])
     lo, hi = np.asarray(spec["domain"]["min"], float), np.asarray(spec["domain"]["max"], float)
     warnings = []
+    estimate = float(np.prod((hi - lo) / s))
+    if estimate > 4 * sim["max_particles"]:
+        raise SceneError([issue("/simulation/particle_spacing", "too_many_particles",
+                                f"The domain holds {estimate:.3g} particle cells at this spacing",
+                                "Increase particle_spacing or shrink the domain.")])
     shapes, solids, groups, ids = [], [], [], []
     for k, body in enumerate(spec["geometry"]):
         path = f"/geometry/{k}"
@@ -233,7 +244,7 @@ def build(spec, base):
             shape = load_shape(body["shape"], base, s, name=body["id"])
         except GeometryError as error:
             raise SceneError([issue(f"{path}/shape", error.code, error.message, error.hint)]) from None
-        pts = sample_body(shape, body, path, lo, s, lo, hi, warnings)
+        pts = sample_body(shape, body, path, lo, s, lo, hi, warnings, sim["max_particles"])
         shapes.append(shape)
         solids.append(pts)
         groups.append(np.full(len(pts), k, np.int32))
@@ -252,11 +263,6 @@ def build(spec, base):
     solid = np.vstack(solids) if solids else np.zeros((0, 3))
     group = np.concatenate(groups) if groups else np.zeros(0, np.int32)
 
-    estimate = float(np.prod((hi - lo) / s))
-    if estimate > 4 * sim["max_particles"]:
-        raise SceneError([issue("/simulation/particle_spacing", "too_many_particles",
-                                f"The domain holds {estimate:.3g} particle cells at this spacing",
-                                "Increase particle_spacing or shrink the domain.")])
     fluid, fluid_volume = np.zeros((0, 3)), np.zeros(0)
     for k, region in enumerate(spec["fluid"]["regions"]):
         pts, cell = region_points(region, base, s, lo, hi, f"/fluid/regions/{k}")
@@ -314,7 +320,14 @@ def build(spec, base):
         velocity[axis] = sign * f["speed"]
         period = s / f["speed"]
         emissions = int(math.floor((f["end"] - f["start"]) / period)) + 1
-        inflows.append(Inflow(f["id"], a, b, velocity, template, cell, period, f["start"], f["end"], emissions))
+        # If the initial liquid already occupies the first emission layer, skip that emission so
+        # particles are not stacked on top of each other (an artificial pressure spike).
+        filled = False
+        if f["start"] <= 0 and len(fluid):
+            gap = cKDTree(fluid).query(template, k=1, distance_upper_bound=0.5 * s)[0]
+            filled = bool(np.mean(np.isfinite(gap)) > 0.5)
+        inflows.append(Inflow(f["id"], a, b, velocity, template, cell, period, f["start"], f["end"], emissions,
+                              filled))
 
     g = float(np.linalg.norm(spec["gravity"]))
     column = float(np.ptp(fluid[:, 2]) + s) if len(fluid) else 0.0

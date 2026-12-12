@@ -17,7 +17,8 @@ MODELS = {  # label: (prediction file pattern, kind)
     "FNO 2D (depth only)": ("fno-v1/pred-{split}.npz", "depth"),
     "FNO 3D": ("fno3d-v2/pred-{split}.npz", "volume"),
     "Walrus zero-shot": ("walrus-v2/pred-zero_shot-{split}.npz", "volume"),
-    "Walrus fine-tuned": ("walrus-v2/pred-finetuned-{split}.npz", "volume"),
+    "Walrus fine-tuned, lr 3e-5": ("walrus-v2/pred-finetuned-{split}.npz", "volume"),
+    "Walrus fine-tuned, lr 1e-4": ("walrus-v2-lr1e-4/pred-finetuned-{split}.npz", "volume"),
 }
 
 
@@ -76,11 +77,9 @@ def main():
     fig.tight_layout()
     fig.savefig(a.out / "error_vs_time.png", dpi=130)
 
-    # Depth maps of one interpolation case that every model predicted.
-    common = [cid for cid in sorted({c for (_, c) in preds}) if all((m, cid) in preds for m in MODELS
-                                                                      if any(k[0] == m for k in preds))]
+    # Depth maps of one interpolation case, with every model that predicted it.
     interp_ids = [c[2]["id"] for c in data["interp"]]
-    cid = next((c for c in common if c in interp_ids), None)
+    cid = next((c for c in interp_ids if sum((m, c) in preds for m in MODELS) >= 3), None)
     if cid is not None:
         labels = ["DFSPH"] + [m for m in MODELS if (m, cid) in preds]
         frames = [20, 50, 80]

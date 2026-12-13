@@ -160,8 +160,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--extra", type=Path, action="append", default=[],
+                    help="More training cases (e.g. a set chosen by active_loop.py); repeatable")
     ap.add_argument("--epochs", type=int, default=20)
     ap.add_argument("--unroll", type=int, default=4, help="Push-forward steps per training sample")
+    ap.add_argument("--unroll-start", type=int, default=1, help="Unroll length at the first epoch; it grows "
+                    "linearly to --unroll by the middle of training")
+    ap.add_argument("--iters", type=int, help="Iterations per epoch (default: one pass over all frames)")
+    ap.add_argument("--init", type=Path, help="Start from these weights (same options as this run)")
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--mass", action="store_true", help="Conserve the total liquid volume exactly")
@@ -172,19 +178,23 @@ def main():
     torch.manual_seed(a.seed)
     device = "cuda"
     data = load(a.data)
+    for folder in a.extra:
+        data["train"] += load(folder)["train"]
     vol = torch.from_numpy(np.stack([to_model(c[0]) for c in data["train"]])).half().to(device)  # (N,T,4,X,Y,Z)
     mask = torch.from_numpy(np.stack([obstacle_mask(c[2]) for c in data["train"]])).to(device)[:, None]
     totals = vol[:, :, 0].float().sum((2, 3, 4)).mean(1)  # (N,) total liquid volume per case
     pvec = torch.from_numpy(np.stack([param_vector(c[2]) for c in data["train"]])).to(device)
     n, T = vol.shape[:2]
     model = FNO3d(mass=a.mass, params=a.params, unet=a.unet).to(device)
+    if a.init:
+        model.load_state_dict(torch.load(a.init, map_location=device))
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
-    iters_per_epoch = n * (T - 1) // a.batch
+    iters_per_epoch = a.iters or n * (T - 1) // a.batch
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, a.lr, total_steps=a.epochs * iters_per_epoch)
     history = []
     started = time.perf_counter()
     for epoch in range(a.epochs):
-        k = 1 + min(a.unroll - 1, int(2 * epoch / a.epochs * a.unroll))
+        k = min(a.unroll, a.unroll_start + int(2 * epoch / a.epochs * (a.unroll - a.unroll_start + 1)))
         total = 0.0
         for _ in range(iters_per_epoch):
             ci = torch.randint(0, n, (a.batch,), device=device)
@@ -212,6 +222,7 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), a.out / "fno3d.pt")
     result = dict(train_s=time.perf_counter() - started, epochs=a.epochs, unroll=a.unroll,
+                  unroll_start=a.unroll_start, extra=[str(f) for f in a.extra], train_cases=n, init=str(a.init) if a.init else None,
                   mass=a.mass, params=a.params, unet=a.unet,
                   parameters=sum(p.numel() for p in model.parameters()))
     for split in ("train", "interp", "extrap"):

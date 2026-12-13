@@ -141,6 +141,13 @@ def simulate(case, spacing, duration, k_snap, path):
     status = "ok"
     for ms in range(1, nms + 1):
         tank.advance_ms()
+        if ms == case.get("repermute_ms"):
+            # Same physical state, new particle ids: only the order of the solver's sums changes
+            # from here on. Used to measure how far rounding alone moves the rest of the run.
+            pid, mat = tank.pid.to_numpy(), tank.material.to_numpy()
+            fluid = mat == 1
+            pid[fluid] = np.random.default_rng(case["repermute_seed"]).permutation(pid[fluid])
+            tank.pid.from_numpy(pid)
         forces.append(tank.obstacle_force())
         if ms % 10 == 0:
             rec.heightmap(); hms.append(rec.hm.to_numpy())

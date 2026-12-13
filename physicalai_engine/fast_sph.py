@@ -26,6 +26,9 @@ L, W, H_TANK = 3.22, 1.0, 1.0
 RHO0 = 1000.0
 
 
+ERR_SCALE = 2.0 ** 32  # fixed-point scale for the solver error sums
+
+
 @ti.data_oriented
 class FastTank:
     material_fluid = 1
@@ -79,6 +82,9 @@ class FastTank:
         self.end = ti.field(ti.i32, shape=cells)
         self.scan = ti.algorithms.PrefixSumExecutor(cells)
         self.err_sum = ti.field(ti.f32, shape=())
+        # Solver error sums are accumulated as fixed-point integers: integer atomics give the same
+        # total in any order, so the iteration count (and the run) does not depend on thread timing.
+        self.err_acc = ti.field(ti.i64, shape=())
         self.vmax = ti.field(ti.f32, shape=())
         self.dt = ti.field(ti.f32, shape=())
 
@@ -165,6 +171,30 @@ class FastTank:
             self.pidb[k] = self.pid[i]
 
     @ti.kernel
+    def _order_cells(self):
+        # _scatter fills each cell's slots in whatever order the atomics land; sort every cell by
+        # particle id so the memory order, and with it every neighbour sum, is the same each run.
+        for c in self.end:
+            start = 0
+            if c > 0:
+                start = self.end[c - 1]
+            for a in range(start + 1, self.end[c]):
+                x, v, vol, mat, pid = self.xb[a], self.vb[a], self.volb[a], self.matb[a], self.pidb[a]
+                b = a - 1
+                while b >= start and self.pidb[b] > pid:
+                    self.xb[b + 1] = self.xb[b]
+                    self.vb[b + 1] = self.vb[b]
+                    self.volb[b + 1] = self.volb[b]
+                    self.matb[b + 1] = self.matb[b]
+                    self.pidb[b + 1] = self.pidb[b]
+                    b -= 1
+                self.xb[b + 1] = x
+                self.vb[b + 1] = v
+                self.volb[b + 1] = vol
+                self.matb[b + 1] = mat
+                self.pidb[b + 1] = pid
+
+    @ti.kernel
     def _swap(self):
         for i in range(self.n):
             self.x[i] = self.xb[i]
@@ -197,6 +227,7 @@ class FastTank:
         self._prepare_scan()
         self.scan.run(self.end)
         self._scatter()
+        self._order_cells()
         self._swap()
 
     @ti.func
@@ -337,7 +368,7 @@ class FastTank:
 
     @ti.kernel
     def _df_divergence_error(self, dt: ti.f32):
-        self.err_sum[None] = 0.0
+        self.err_acc[None] = 0
         for i in range(self.n):
             if self.material[i] == 1:
                 div = 0.0
@@ -346,11 +377,11 @@ class FastTank:
                 if self.nn[i] < 20:
                     div = 0.0
                 self.kappa[i] = div * self.factor[i] / dt
-                self.err_sum[None] += div * dt
+                self.err_acc[None] += ti.cast(div * dt * ERR_SCALE, ti.i64)
 
     @ti.kernel
     def _df_density_error(self, dt: ti.f32):
-        self.err_sum[None] = 0.0
+        self.err_acc[None] = 0
         for i in range(self.n):
             if self.material[i] == 1:
                 div = 0.0
@@ -358,7 +389,7 @@ class FastTank:
                 err = ti.max(self.density[i] + dt * div, 1.0) - 1.0
                 self.kappa[i] = err * self.factor[i] / (dt * dt)
                 self.ksum[i] += self.kappa[i]
-                self.err_sum[None] += err
+                self.err_acc[None] += ti.cast(err * ERR_SCALE, ti.i64)
 
     @ti.func
     def _kick_task(self, i, j, r, rn, ret: ti.template()):
@@ -422,7 +453,7 @@ class FastTank:
         it = 0
         while it < self.max_iter:
             error(dt)
-            avg = self.err_sum[None] / self.nwater
+            avg = self.err_acc[None] / ERR_SCALE / self.nwater
             if it >= min_iter and avg <= tol:
                 break
             self._df_kick_acc()

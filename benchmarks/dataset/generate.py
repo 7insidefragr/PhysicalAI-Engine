@@ -130,7 +130,7 @@ def simulate(case, spacing, duration, k_snap, path):
     lo = (case["obs_x"] - case["obs_lx"] / 2, case["obs_y"] - case["obs_ly"] / 2, 0.0)
     hi = (case["obs_x"] + case["obs_lx"] / 2, case["obs_y"] + case["obs_ly"] / 2, case["obs_h"])
     tank = FastTank(spacing, case["depth"], scheme="dfsph", water_x0=L - case["length"],
-                    obstacle=(lo, hi), seed=case["id"])
+                    obstacle=(lo, hi), seed=case.get("seed", case["id"]))
     k = min(k_snap, tank.nwater)
     rec = Recorder(tank, k)
     nms = round(duration * 1000)

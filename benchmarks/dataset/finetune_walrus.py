@@ -21,6 +21,7 @@ predicted change towards zero and the rollout freezes.)
 import argparse
 import json
 import math
+import os
 import time
 from pathlib import Path
 
@@ -172,33 +173,77 @@ def main():
     ap.add_argument("--limit", type=int, help="Roll out only the first N cases of each split")
     ap.add_argument("--probe", action="store_true", help="Time one training step and one rollout step")
     ap.add_argument("--random-init", action="store_true", help="Skip the checkpoint (for --probe)")
+    ap.add_argument("--pushforward", type=int, default=0,
+                    help="Up to this many no-grad model steps build the history before the trained step")
+    ap.add_argument("--eval-every", type=int, default=0, help="Roll out 2 interp cases every N steps")
+    ap.add_argument("--resume", action="store_true",
+                    help="Continue from OUT/walrus-ft.pt and OUT/progress.json if they exist (fresh Adam state)")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
-    torch.manual_seed(a.seed)
-    device = torch.device("cuda")
+    # Data parallel over all GPUs when launched with torchrun.
+    world = int(os.environ.get("WORLD_SIZE", 1))
+    rank = int(os.environ.get("RANK", 0))
+    if world > 1:
+        torch.distributed.init_process_group("nccl")
+        torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
+    torch.manual_seed(a.seed + rank)
+    np.random.seed(a.seed + rank)
+    device = torch.device("cuda", torch.cuda.current_device())
     a.out.mkdir(parents=True, exist_ok=True)
+    log = (lambda *x, **k: print(*x, **k, flush=True)) if rank == 0 else (lambda *x, **k: None)
     data = load(a.data)
-    w = Walrus(a.ckpt, device, load_weights=not a.random_init)
-    n_params = sum(p.numel() for p in w.model.parameters())
-    print(f"walrus parameters: {n_params / 1e9:.2f}B", flush=True)
+    start = 0
+    if a.resume and (a.out / "progress.json").exists():
+        start = json.loads((a.out / "progress.json").read_text())["step"]
+        a.load = a.out / "walrus-ft.pt"
+    w = Walrus(a.ckpt, device, load_weights=not a.random_init and a.load is None)
+    if a.load is not None:
+        w.model.load_state_dict(torch.load(a.load, map_location="cpu", weights_only=True))
+    base = w.model
+    n_params = sum(p.numel() for p in base.parameters())
+    log(f"walrus parameters: {n_params / 1e9:.2f}B, {world} GPU(s)")
     vol = torch.from_numpy(np.stack([c[0] for c in data["train"]])).half()  # CPU, (N, T, 4, X, Y, Z)
     masks = torch.from_numpy(np.stack([obstacle_mask(c[2], (G, G, G)) for c in data["train"]]))[:, None]
     n, T = vol.shape[:2]
 
     def batch():
-        ci, t0 = np.random.randint(n), np.random.randint(0, T - HIST)
-        seq = up(vol[ci, t0:t0 + HIST + 1].to(device).float()[None])  # (1, HIST + 1, 4, G, G, G)
-        return seq, masks[ci:ci + 1].to(device)
+        """History of HIST frames plus the next frame; with push-forward, the history is
+        produced by k no-grad model steps from the true frames, so the trained step sees the
+        kind of inputs it gets in a rollout."""
+        k = np.random.randint(0, a.pushforward + 1)
+        ci, t0 = np.random.randint(n), np.random.randint(0, T - HIST - k)
+        seq = up(vol[ci, t0:t0 + HIST + k + 1].to(device).float()[None])  # (1, HIST + k + 1, 4, G, G, G)
+        m = masks[ci:ci + 1].to(device)
+        hist = seq[:, :HIST]
+        if k:
+            current, w.model = w.model, base
+            base.eval()
+            with torch.no_grad():
+                for _ in range(k):
+                    hist = torch.cat([hist[:, 1:], w.step(hist, m)[:, None]], 1)
+            base.train()
+            w.model = current
+        return hist, seq[:, HIST + k], m
 
-    def loss_of(seq, m):
-        y, stats, x = w.forward(seq[:, :HIST], m)
+    def loss_of(hist, nxt, m):
+        """Normalized one-step MSE on every causal position; the last position's target is the
+        true next frame, the earlier ones the changes within the history."""
+        y, stats, x = w.forward(hist, m)
+        seq = torch.cat([hist, nxt[:, None]], 1)
         d = rearrange(seq[:, 1:] - seq[:, :-1], "b t c h w d -> t b c h w d")
         target = (d - stats.delta_mean[:, :, :4]) / stats.delta_std[:, :, :4]
         return (y - target).square().mean()
 
-    opt = torch.optim.AdamW(w.model.parameters(), lr=a.lr, weight_decay=0.0, betas=(0.9, 0.95), foreach=False)
+    adam = dict(lr=a.lr, weight_decay=0.0, betas=(0.9, 0.95), foreach=False)
+    if world > 1:
+        # Shard the Adam state across the GPUs (ZeRO-1); a full copy does not fit next to DDP's buffers.
+        from torch.distributed.optim import ZeroRedundancyOptimizer
+        opt = ZeroRedundancyOptimizer(w.model.parameters(), optimizer_class=torch.optim.AdamW, **adam)
+    else:
+        opt = torch.optim.AdamW(w.model.parameters(), **adam)
     sched = torch.optim.lr_scheduler.LambdaLR(
-        opt, lambda s: min(1, (s + 1) / a.warmup) * 0.5 * (1 + math.cos(math.pi * min(s, a.steps) / max(a.steps, 1))))
+        opt, lambda s: min(1, (s + 1) / (a.warmup if start == 0 else 10))
+        * 0.5 * (1 + math.cos(math.pi * min(s + start, a.steps) / max(a.steps, 1))))
 
     if a.probe:
         w.model.train()
@@ -220,34 +265,77 @@ def main():
         return
 
     tag = "zero_shot" if a.steps == 0 and a.load is None else "finetuned"
-    result = dict(model=tag, parameters=n_params, history_frames=HIST,
+    result = dict(model=tag, parameters=n_params, history_frames=HIST, gpus=world,
                   resample_floor=resample_floor(data["interp"], device))
-    print(json.dumps(result), flush=True)
+    log(json.dumps(result))
     history = []
-    if a.load is not None:
-        w.model.load_state_dict(torch.load(a.load, map_location="cpu", weights_only=True))
     if a.steps > 0:
+        ddp = torch.nn.parallel.DistributedDataParallel(base, device_ids=[device.index],
+                                                        find_unused_parameters=True,
+                                                        gradient_as_bucket_view=True) if world > 1 else base
         started = time.perf_counter()
-        w.model.train()
+        base.train()
         total = 0.0
-        for step in range(a.steps):
-            for _ in range(a.accum):
-                loss = loss_of(*batch()) / a.accum
-                loss.backward()
+        log(json.dumps(dict(resumed_at=start)))
+        for step in range(start, a.steps):
+            w.model = ddp
+            for i in range(a.accum):
+                sample = batch()
+                sync = world == 1 or i == a.accum - 1
+                with (ddp.no_sync() if not sync else torch.enable_grad()):
+                    loss = loss_of(*sample) / a.accum
+                    loss.backward()
                 total += loss.item()
-            torch.nn.utils.clip_grad_norm_(w.model.parameters(), 1.0)
+            w.model = base
+            torch.nn.utils.clip_grad_norm_(base.parameters(), 1.0)
             opt.step(); sched.step(); opt.zero_grad(set_to_none=True)
             if (step + 1) % 25 == 0:
-                line = dict(step=step + 1, loss=total / 25, lr=sched.get_last_lr()[0],
-                            elapsed_s=round(time.perf_counter() - started))
+                line = dict(step=step + 1, loss=total / 25,
+                            lr=sched.get_last_lr()[0],
+                            elapsed_s=round(time.perf_counter() - started),
+                            peak_gib=round(torch.cuda.max_memory_allocated() / 2**30, 1))
                 total = 0.0
+                if a.eval_every and (step + 1) % a.eval_every == 0 and rank == 0:
+                    line["interp2"] = evaluate(w, data["interp"], device, limit=2)[0]
+                if world > 1:
+                    torch.distributed.barrier()
                 history.append(line)
-                print(json.dumps(line), flush=True)
-            if (step + 1) % 100 == 0 or step + 1 == a.steps:
-                torch.save(w.model.state_dict(), a.out / "walrus-ft.pt")
-        result.update(train_s=time.perf_counter() - started, steps=a.steps, accum=a.accum, lr=a.lr)
+                log(json.dumps(line))
+            if rank == 0 and ((step + 1) % 50 == 0 or step + 1 == a.steps):
+                torch.save(base.state_dict(), a.out / "walrus-ft.tmp")
+                os.replace(a.out / "walrus-ft.tmp", a.out / "walrus-ft.pt")
+                (a.out / "progress.json").write_text(json.dumps(dict(step=step + 1)))
+        result.update(train_s=time.perf_counter() - started, steps=a.steps, accum=a.accum, lr=a.lr,
+                      pushforward=a.pushforward)
         del opt
         torch.cuda.empty_cache()
+    if world > 1:
+        # Each rank rolls out its own share of the cases; rank 0 gathers them.
+        splits = a.splits.split(",")
+        for split in splits:
+            cases = (data[split][:a.limit] if split != "train" else data["train"][:8])[rank::world]
+            _, per_case, preds = evaluate(w, cases, device)
+            np.savez_compressed(a.out / f"part-{split}-{rank}.npz", pred=np.array(preds),
+                                ids=[c[2]["id"] for c in cases], scores=json.dumps(per_case))
+        torch.distributed.barrier()
+        if rank == 0:
+            for split in splits:
+                parts = [np.load(a.out / f"part-{split}-{r}.npz") for r in range(world)]
+                ids = np.concatenate([q["ids"] for q in parts])
+                preds = np.concatenate([q["pred"] for q in parts])
+                per_case = sum((json.loads(str(q["scores"])) for q in parts), [])
+                order = np.argsort(ids)
+                result[split] = {k: float(np.mean([s[k] for s in per_case])) for k in per_case[0]}
+                result[f"{split}_cases"] = [dict(id=int(ids[j]), **per_case[j]) for j in order]
+                if split != "train":
+                    np.savez_compressed(a.out / f"pred-{tag}-{split}.npz", pred=preds[order], ids=ids[order])
+                for r in range(world):
+                    (a.out / f"part-{split}-{r}.npz").unlink()
+                log(json.dumps({split: result[split]}))
+            (a.out / f"result-{tag}-{a.splits.replace(',', '-')}.json").write_text(
+                json.dumps(dict(result=result, history=history), indent=1))
+        torch.distributed.destroy_process_group()
+        return
     for split in a.splits.split(","):
         cases = data[split][:a.limit] if split != "train" else data["train"][:min(a.limit or 8, 8)]
         mean, per_case, preds = evaluate(w, cases, device)

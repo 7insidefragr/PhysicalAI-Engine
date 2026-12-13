@@ -4,6 +4,10 @@ Input: the last two frames (20 ms apart) of volume fraction and liquid flux, the
 x/y/z coordinates. Output: the next frame as a residual. A test case is given its first
 CONTEXT frames (100 ms) and rolled out to 2 s.
 
+Options: --mass rescales the predicted liquid fraction to the total volume of the last context
+frame after every step; --params adds the seven case parameters as constant input channels;
+--unet adds a small 3-D U-Net that corrects the FNO output locally.
+
     python benchmarks/dataset/train_fno3d.py --data .temp/datasets/dambreak-v2 --out .temp/models/fno3d-v2
 """
 import argparse
@@ -17,6 +21,35 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from vol3d import CONTEXT, NX, NY, NZ, load, obstacle_mask, score
+
+PARAMS = ["depth", "length", "obs_x", "obs_y", "obs_lx", "obs_ly", "obs_h"]
+TRAIN_BOX = dict(depth=(0.30, 0.70), length=(0.80, 1.60), obs_x=(0.40, 1.30), obs_y=(0.25, 0.75),
+                 obs_lx=(0.10, 0.30), obs_ly=(0.15, 0.50), obs_h=(0.08, 0.30))
+
+
+def param_vector(p):
+    """Case parameters scaled to [0, 1] over the training box (extrapolation cases go past 1)."""
+    return np.array([(p[k] - TRAIN_BOX[k][0]) / (TRAIN_BOX[k][1] - TRAIN_BOX[k][0]) for k in PARAMS], "f4")
+
+
+class LocalUNet(nn.Module):
+    """Small 3-D U-Net that adds a local correction to the FNO output (fronts and free surface)."""
+
+    def __init__(self, cin, width=16):
+        super().__init__()
+        conv = lambda i, o: nn.Sequential(nn.Conv3d(i, o, 3, padding=1), nn.GELU(), nn.Conv3d(o, o, 3, padding=1), nn.GELU())
+        self.e1, self.e2, self.e3 = conv(cin, width), conv(width, 2 * width), conv(2 * width, 4 * width)
+        self.d2, self.d1 = conv(6 * width, 2 * width), conv(3 * width, width)
+        self.out = nn.Conv3d(width, 4, 1)
+        nn.init.zeros_(self.out.weight); nn.init.zeros_(self.out.bias)
+
+    def forward(self, x):
+        a = self.e1(x)
+        b = self.e2(F.max_pool3d(a, 2))
+        c = self.e3(F.max_pool3d(b, 2))
+        b = self.d2(torch.cat([b, F.interpolate(c, size=b.shape[2:], mode="trilinear")], 1))
+        a = self.d1(torch.cat([a, F.interpolate(b, size=a.shape[2:], mode="trilinear")], 1))
+        return self.out(a)
 
 FLUX_SCALE = 1.0  # m/s; flux is fraction x velocity, typically below 3 m/s
 
@@ -43,28 +76,43 @@ class SpectralConv3d(nn.Module):
 
 
 class FNO3d(nn.Module):
-    def __init__(self, width=32, modes=(16, 8, 8), layers=4, pad=4):
+    def __init__(self, width=32, modes=(16, 8, 8), layers=4, pad=4, mass=False, params=False, unet=False):
         super().__init__()
         self.pad = pad
-        self.lift = nn.Conv3d(4 + 4 + 1 + 3, width, 1)
+        self.mass, self.params = mass, params
+        cin = 4 + 4 + 1 + 3 + (len(PARAMS) if params else 0)
+        self.lift = nn.Conv3d(cin, width, 1)
+        self.unet = LocalUNet(cin) if unet else None
         self.spec = nn.ModuleList(SpectralConv3d(width, width, modes) for _ in range(layers))
         self.skip = nn.ModuleList(nn.Conv3d(width, width, 1) for _ in range(layers))
         self.proj = nn.Sequential(nn.Conv3d(width, 128, 1), nn.GELU(), nn.Conv3d(128, 4, 1))
         g = torch.meshgrid(*(torch.linspace(0, 1, n) for n in (NX, NY, NZ)), indexing="ij")
         self.register_buffer("grid", torch.stack(g)[None])
 
-    def forward(self, prev, cur, mask):
-        # prev, cur: (B, 4, X, Y, Z); mask: (B, 1, X, Y, Z)
+    def forward(self, prev, cur, mask, cond):
+        """prev, cur: (B, 4, X, Y, Z); mask: (B, 1, X, Y, Z); cond: dict with ``volume`` (B,), the
+        case's total liquid volume fraction sum, and ``params`` (B, 7)."""
         b = cur.shape[0]
-        x = torch.cat([prev, cur, mask, self.grid.expand(b, -1, -1, -1, -1)], 1)
-        x = F.pad(self.lift(x), (0, self.pad, 0, self.pad, 0, self.pad))
+        feats = [prev, cur, mask, self.grid.expand(b, -1, -1, -1, -1)]
+        if self.params:
+            feats.append(cond["params"][:, :, None, None, None].expand(-1, -1, NX, NY, NZ))
+        inp = torch.cat(feats, 1)
+        x = F.pad(self.lift(inp), (0, self.pad, 0, self.pad, 0, self.pad))
         for i, (s, k) in enumerate(zip(self.spec, self.skip)):
             x = s(x) + k(x)
             if i < len(self.spec) - 1:
                 x = F.gelu(x)
-        x = cur + self.proj(x[..., :NX, :NY, :NZ])
-        frac = torch.clamp(x[:, :1], 0, 1)
-        return torch.cat([frac, x[:, 1:]], 1) * (1 - mask)
+        delta = self.proj(x[..., :NX, :NY, :NZ])
+        if self.unet is not None:
+            delta = delta + self.unet(inp)
+        x = cur + delta
+        frac = torch.clamp(x[:, :1], 0, 1) * (1 - mask)
+        if self.mass:
+            # Hard mass conservation: rescale the liquid fraction to the case's total volume,
+            # then clamp again (cells pushed past 1 lose a little, which is rare).
+            total = frac.sum((1, 2, 3, 4), keepdim=True).clamp_min(1e-6)
+            frac = torch.clamp(frac * cond["volume"][:, None, None, None, None] / total, 0, 1)
+        return torch.cat([frac, x[:, 1:] * (1 - mask)], 1)
 
 
 def to_model(vol):
@@ -73,12 +121,19 @@ def to_model(vol):
     return v
 
 
-def rollout(model, start, mask, steps):
+def condition(start, p, device):
+    """Conditioning known before the rollout: total liquid volume (from the last context frame)
+    and the case parameters."""
+    return dict(volume=start[-1:, 0].sum((1, 2, 3)).to(device),
+                params=torch.from_numpy(param_vector(p)).to(device)[None])
+
+
+def rollout(model, start, mask, steps, cond):
     """start: (2, 4, X, Y, Z) last two context frames -> (steps, 4, X, Y, Z)."""
     prev, cur = start[0][None], start[1][None]
     frames = []
     for _ in range(steps):
-        nxt = model(prev, cur, mask)
+        nxt = model(prev, cur, mask, cond)
         frames.append(nxt[0])
         prev, cur = cur, nxt
     return torch.stack(frames)
@@ -91,7 +146,8 @@ def evaluate(model, cases, device):
         for vol, depth, p in cases:
             v = torch.from_numpy(to_model(vol)).to(device)
             m = torch.from_numpy(obstacle_mask(p)).to(device)[None, None]
-            out = rollout(model, v[CONTEXT - 2:CONTEXT], m, len(vol) - CONTEXT).cpu().numpy()
+            start = v[CONTEXT - 2:CONTEXT]
+            out = rollout(model, start, m, len(vol) - CONTEXT, condition(start, p, device)).cpu().numpy()
             pred = np.concatenate([vol[:CONTEXT], out * np.array([1, FLUX_SCALE, FLUX_SCALE, FLUX_SCALE],
                                                                 "f4")[:, None, None, None]], 0)
             scores.append(score(pred, vol, depth))
@@ -108,6 +164,9 @@ def main():
     ap.add_argument("--unroll", type=int, default=4, help="Push-forward steps per training sample")
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--mass", action="store_true", help="Conserve the total liquid volume exactly")
+    ap.add_argument("--params", action="store_true", help="Feed the case parameters as input channels")
+    ap.add_argument("--unet", action="store_true", help="Add a local U-Net correction to the FNO")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     torch.manual_seed(a.seed)
@@ -115,8 +174,10 @@ def main():
     data = load(a.data)
     vol = torch.from_numpy(np.stack([to_model(c[0]) for c in data["train"]])).half().to(device)  # (N,T,4,X,Y,Z)
     mask = torch.from_numpy(np.stack([obstacle_mask(c[2]) for c in data["train"]])).to(device)[:, None]
+    totals = vol[:, :, 0].float().sum((2, 3, 4)).mean(1)  # (N,) total liquid volume per case
+    pvec = torch.from_numpy(np.stack([param_vector(c[2]) for c in data["train"]])).to(device)
     n, T = vol.shape[:2]
-    model = FNO3d().to(device)
+    model = FNO3d(mass=a.mass, params=a.params, unet=a.unet).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     iters_per_epoch = n * (T - 1) // a.batch
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, a.lr, total_steps=a.epochs * iters_per_epoch)
@@ -130,9 +191,10 @@ def main():
             t0 = torch.randint(1, T - k, (a.batch,), device=device)
             prev, cur = vol[ci, t0 - 1].float(), vol[ci, t0].float()
             m = mask[ci]
+            cond = dict(volume=totals[ci], params=pvec[ci])
             loss = 0.0
             for j in range(k):
-                pred = model(prev, cur, m)
+                pred = model(prev, cur, m, cond)
                 loss = loss + F.mse_loss(pred, vol[ci, t0 + j + 1].float())
                 prev, cur = cur, pred
             loss = loss / k
@@ -150,6 +212,7 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), a.out / "fno3d.pt")
     result = dict(train_s=time.perf_counter() - started, epochs=a.epochs, unroll=a.unroll,
+                  mass=a.mass, params=a.params, unet=a.unet,
                   parameters=sum(p.numel() for p in model.parameters()))
     for split in ("train", "interp", "extrap"):
         cases = data[split] if split != "train" else data["train"][:16]
@@ -161,11 +224,12 @@ def main():
     vol0, _, p0 = data["interp"][0]
     v = torch.from_numpy(to_model(vol0)).to(device)
     m = torch.from_numpy(obstacle_mask(p0)).to(device)[None, None]
+    cond = condition(v[CONTEXT - 2:CONTEXT], p0, device)
     with torch.no_grad():
-        rollout(model, v[CONTEXT - 2:CONTEXT], m, len(vol0) - CONTEXT)
+        rollout(model, v[CONTEXT - 2:CONTEXT], m, len(vol0) - CONTEXT, cond)
         torch.cuda.synchronize()
         tick = time.perf_counter()
-        rollout(model, v[CONTEXT - 2:CONTEXT], m, len(vol0) - CONTEXT)
+        rollout(model, v[CONTEXT - 2:CONTEXT], m, len(vol0) - CONTEXT, cond)
         torch.cuda.synchronize()
     result["rollout_s"] = time.perf_counter() - tick
     (a.out / "result.json").write_text(json.dumps(dict(result=result, history=history), indent=1))

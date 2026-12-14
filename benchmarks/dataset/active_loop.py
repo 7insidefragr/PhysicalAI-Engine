@@ -136,6 +136,46 @@ def select_cmd(score_path, k, active_dir, random_dir, seed):
         print(how, len(cases), "mean spread", round(float(np.mean(sp)), 4), "->", folder)
 
 
+def kmeans(x, k, seed, iters=100):
+    rng = np.random.default_rng(seed)
+    centres = x[rng.choice(len(x), k, replace=False)]
+    for _ in range(iters):
+        label = np.argmin(((x[:, None] - centres[None]) ** 2).sum(-1), 1)
+        new = np.array([x[label == j].mean(0) if (label == j).any() else centres[j] for j in range(k)])
+        if np.allclose(new, centres):
+            break
+        centres = new
+    return label
+
+
+def strata_cmd(score_path, k, active_dir, random_dir, seed):
+    """Split the pool into k clusters in the unit parameter box and take one candidate per cluster:
+    the least trusted one (active) or a random one (stratified random). Both sets cover the box the
+    same way, so any difference between them comes from the trust score alone."""
+    pool = json.loads(Path(score_path).read_text())["pool"]
+    keys = list(POOL_BOX)
+    lo, hi = np.array([POOL_BOX[x][0] for x in keys]), np.array([POOL_BOX[x][1] for x in keys])
+    unit = (np.array([[c["params"][x] for x in keys] for c in pool]) - lo) / (hi - lo)
+    label = kmeans(unit, k, seed)
+    rng = np.random.default_rng(seed + 1)
+    spread_ = np.array([c["spread"] for c in pool])
+    picks = {"active": [], "random": []}
+    for j in range(k):
+        members = np.flatnonzero(label == j)
+        if len(members) == 0:
+            continue
+        picks["active"].append(int(members[np.argmax(spread_[members])]))
+        picks["random"].append(int(rng.choice(members)))
+    for folder, how in ((active_dir, "active"), (random_dir, "random")):
+        idx = picks[how]
+        cases = [dict(pool[i]["params"], split="train", selected_by=f"strata-{how}", pool_spread=pool[i]["spread"],
+                      stratum=int(label[i])) for i in idx]
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "cases.json").write_text(json.dumps(dict(selected_by=f"strata-{how}", source=str(score_path),
+                                                           cases=cases), indent=1))
+        print(how, len(cases), "mean spread", round(float(spread_[idx].mean()), 4), "->", folder)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -155,13 +195,21 @@ def main():
     c.add_argument("--active", type=Path, required=True)
     c.add_argument("--random", type=Path, required=True)
     c.add_argument("--seed", type=int, default=0)
+    d = sub.add_parser("strata")
+    d.add_argument("--score", type=Path, required=True)
+    d.add_argument("--k", type=int, default=32)
+    d.add_argument("--active", type=Path, required=True)
+    d.add_argument("--random", type=Path, required=True)
+    d.add_argument("--seed", type=int, default=0)
     x = ap.parse_args()
     if x.cmd == "pool":
         make_pool(x.out, x.n, x.seed, x.first_id)
     elif x.cmd == "score":
         score_cmd(x.pool, x.data, [Path(m) for m in x.models.split(",")], x.out)
-    else:
+    elif x.cmd == "select":
         select_cmd(x.score, x.k, x.active, x.random, x.seed)
+    else:
+        strata_cmd(x.score, x.k, x.active, x.random, x.seed)
 
 
 if __name__ == "__main__":

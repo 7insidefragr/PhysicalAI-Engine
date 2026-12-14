@@ -23,15 +23,24 @@ def obstacle_mask(p, shape=(NX, NY, NZ)):
     xc = (np.arange(nx) + 0.5) * L / nx
     yc = (np.arange(ny) + 0.5) * W / ny
     zc = (np.arange(nz) + 0.5) * ZTOP / nz
-    inx = np.abs(xc - p["obs_x"]) <= p["obs_lx"] / 2
-    iny = np.abs(yc - p["obs_y"]) <= p["obs_ly"] / 2
+    lo = (p["obs_x"] - p["obs_lx"] / 2, p["obs_y"] - p["obs_ly"] / 2)
+    hi = (p["obs_x"] + p["obs_lx"] / 2, p["obs_y"] + p["obs_ly"] / 2)
+    x, y = np.meshgrid(xc, yc, indexing="ij")
+    inbox = (np.abs(x - p["obs_x"]) <= p["obs_lx"] / 2) & (np.abs(y - p["obs_y"]) <= p["obs_ly"] / 2)
+    shape = p.get("shape", "box")
+    if shape == "cylinder":
+        inbox &= ((x - p["obs_x"]) / (p["obs_lx"] / 2)) ** 2 + ((y - p["obs_y"]) / (p["obs_ly"] / 2)) ** 2 <= 1
+    elif shape == "wedge":
+        inbox &= np.abs(y - p["obs_y"]) <= p["obs_ly"] / 2 * (hi[0] - x) / (hi[0] - lo[0])
+    elif shape != "box":
+        raise ValueError(shape)
     inz = zc <= p["obs_h"]
-    return (inx[:, None, None] & iny[None, :, None] & inz[None, None, :]).astype(np.float32)
+    return (inbox[:, :, None] & inz[None, None, :]).astype(np.float32)
 
 
 def load(folder):
     """{split: [(fraction + flux f32 (T, 4, X, Y, Z), depth f32 (T, X, Y), params)]}."""
-    out = {"train": [], "interp": [], "extrap": []}
+    out = {"train": [], "interp": [], "extrap": [], "geometry": []}
     for f in sorted(Path(folder).glob("case-*.npz")):
         d = np.load(f)
         p = json.loads(str(d["params"]))
@@ -40,7 +49,7 @@ def load(folder):
         vol = d["volume"].astype(np.float32)
         vol[:, 1:] *= vol[:, :1]  # velocity -> liquid flux
         depth = d["heightmap"].astype(np.float32)[::2]  # 10 ms -> 20 ms, same columns as the volume
-        out[p["split"]].append((vol, depth, p))
+        out.setdefault(p["split"], []).append((vol, depth, p))
     return out
 
 

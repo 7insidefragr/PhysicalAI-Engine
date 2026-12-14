@@ -29,6 +29,25 @@ RHO0 = 1000.0
 ERR_SCALE = 2.0 ** 32  # fixed-point scale for the solver error sums
 
 
+def obstacle_footprint(shape, x, y, lo, hi):
+    """Which points (x, y) of the obstacle's bounding box are inside the obstacle.
+
+    box       the whole bounding box
+    cylinder  the vertical elliptic cylinder inscribed in the box
+    wedge     a triangular prism: full width at the low-x face, narrowing to an edge at the high-x
+              face, which points at the oncoming water (the column sits at high x)
+    """
+    cx, cy = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2
+    ax, ay = (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2
+    if shape == "box":
+        return np.ones(len(x), bool)
+    if shape == "cylinder":
+        return ((x - cx) / ax) ** 2 + ((y - cy) / ay) ** 2 <= 1.0
+    if shape == "wedge":
+        return np.abs(y - cy) <= ay * (hi[0] - x) / (hi[0] - lo[0])
+    raise ValueError(shape)
+
+
 @ti.data_oriented
 class FastTank:
     material_fluid = 1
@@ -36,7 +55,7 @@ class FastTank:
     def __init__(self, spacing, height=0.55, scheme="wcsph", alpha=0.02, sound=28.0, cfl=0.4,
                  density_tol=5e-4, divergence_tol=1e-3, max_iter=100, layers=3,
                  water_x0=1.992, obstacle=((0.744 - 0.0805, 0.295, 0.0), (0.744 + 0.0805, 0.698, 0.161)),
-                 seed=0):
+                 seed=0, obstacle_shape="box"):
         if scheme not in ("wcsph", "dfsph"):
             raise ValueError(scheme)
         s = spacing
@@ -46,7 +65,9 @@ class FastTank:
         self.cfl, self.sound = cfl, sound
         self.density_tol, self.divergence_tol, self.max_iter = density_tol, divergence_tol, max_iter
         water, volume = lattice([water_x0, 0, 0], [L, W, height], s)
-        obstacle, ocell = lattice(list(obstacle[0]), list(obstacle[1]), s)
+        lo, hi = obstacle
+        obstacle, ocell = lattice(list(lo), list(hi), s)
+        obstacle = obstacle[obstacle_footprint(obstacle_shape, obstacle[:, 0], obstacle[:, 1], lo, hi)]
         self.nobstacle = len(obstacle)
         d = layers * s
         walls = [lattice([-d, -d, -d], [L + d, W + d, 0], s),

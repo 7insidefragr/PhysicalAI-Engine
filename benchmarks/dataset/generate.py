@@ -32,7 +32,7 @@ Per case (``case-XXXX.npz``):
 * ``budget_residual`` (2000, 2, 3) float32  per millisecond: change of fluid momentum (N s) and angular momentum
                                          (N m s) minus gravity, solid reactions and the wall clamp; should be ~0
 * ``snapshots``  (41, K, 6) float16      positions and velocities of a fixed random subset of K liquid particles, every 50 ms
-* ``volume``     (101, 4, 64, 20, 24) float16  3-D liquid volume fraction and velocity (u, v, w) in ~5 cm cells up to z = 1.2 m, every 20 ms
+* ``volume``     (101, 4, 64, 20, NZ) float16  3-D liquid volume fraction and velocity (u, v, w) in ~5 cm cells up to ZTOP (NZ, ZTOP in volume_grid), every 20 ms
 * ``params``, ``meta`` (JSON strings)
 """
 import argparse
@@ -46,7 +46,7 @@ import taichi as ti
 
 L, W = 3.22, 1.0
 NX, NY = 64, 20
-NZ, ZTOP = 24, 1.2  # 3-D volume grid: 64 x 20 x 24 cells of ~5 cm, up to z = 1.2 m
+NZ, ZTOP = 32, 1.6  # 3-D volume grid: 64 x 20 x 32 cells of ~5 cm, up to z = 1.6 m (1.2 m before force-v2: run-up reached 1.44 m)
 TRAIN = dict(depth=(0.30, 0.70), length=(0.80, 1.60), obs_x=(0.40, 1.30), obs_y=(0.25, 0.75),
              obs_lx=(0.10, 0.30), obs_ly=(0.15, 0.50), obs_h=(0.08, 0.30))
 EXTRAP = dict(depth=(0.70, 0.80), obs_h=(0.30, 0.40), obs_ly=(0.50, 0.70))

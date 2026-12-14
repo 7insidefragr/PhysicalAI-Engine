@@ -48,6 +48,57 @@ def obstacle_footprint(shape, x, y, lo, hi):
     raise ValueError(shape)
 
 
+_FACES = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)])
+ZONE_BANDS = 4  # height bands per face direction
+
+
+def obstacle_surface(occ, lo, cell, top):
+    """Wetted surface of a lattice obstacle.
+
+    occ: (nx, ny, nz) bool, which lattice cells hold an obstacle particle (C order, as lattice());
+    lo, cell: lattice origin and cell size. Returns, for the occupied cells in C order:
+    area (m^2), outward normal, zone and owner (index of the surface particle that a particle's
+    force is credited to: itself on the surface, the nearest surface cell up to three cells deep,
+    -1 deeper). Faces against the tank floor or side walls are not wetted. Zone = face direction
+    (+x, -x, +y, -y, +z, -z) * ZONE_BANDS + height band (0 at the floor, top = obstacle top).
+    """
+    pad = np.pad(occ, 1)
+    n = occ.shape
+    ijk = np.indices(n).reshape(3, -1).T
+    centre = np.asarray(lo) + (ijk + 0.5) * cell
+    face_area = np.array([cell[1] * cell[2], cell[0] * cell[2], cell[0] * cell[1]])
+    occ_flat = occ.reshape(-1)
+    area6 = np.zeros((len(ijk), 6))
+    for k, d in enumerate(_FACES):
+        nb = pad[1 + d[0]:1 + d[0] + n[0], 1 + d[1]:1 + d[1] + n[1], 1 + d[2]:1 + d[2] + n[2]].reshape(-1)
+        face = centre + 0.5 * d * cell
+        inside_tank = (face[:, 0] > 1e-9) & (face[:, 0] < L - 1e-9) & (face[:, 1] > 1e-9) & (face[:, 1] < W - 1e-9) \
+            & (face[:, 2] > 1e-9)
+        area6[:, k] = np.where(occ_flat & ~nb & inside_tank, face_area[abs(d).argmax()], 0.0)
+    area = area6.sum(1)
+    normal = area6 @ _FACES
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-12)
+    band = np.clip((centre[:, 2] / max(top, 1e-9) * ZONE_BANDS).astype(int), 0, ZONE_BANDS - 1)
+    zone = area6.argmax(1) * ZONE_BANDS + band
+    # Owner: surface cells own themselves; inner cells take a labelled 6-neighbour, three passes deep.
+    owner = np.where(area > 0, np.arange(len(ijk)), -1).reshape(n)
+    occ3 = occ.copy()
+    for _ in range(3):
+        po = np.pad(owner, 1, constant_values=-1)
+        for d in _FACES:
+            nb = po[1 + d[0]:1 + d[0] + n[0], 1 + d[1]:1 + d[1] + n[1], 1 + d[2]:1 + d[2] + n[2]]
+            take = occ3 & (owner < 0) & (nb >= 0)
+            owner[take] = nb[take]
+    sel = occ_flat
+    # Re-index owners from full-lattice ids to occupied-particle ids.
+    remap = np.full(len(ijk), -1)
+    remap[sel] = np.arange(sel.sum())
+    own = owner.reshape(-1)[sel]
+    own = np.where(own >= 0, remap[np.maximum(own, 0)], -1)
+    return dict(position=centre[sel], area=area[sel], normal=normal[sel], zone=zone[sel], owner=own,
+                face_area=area6[sel], band=band[sel])
+
+
 @ti.data_oriented
 class FastTank:
     material_fluid = 1
@@ -55,7 +106,10 @@ class FastTank:
     def __init__(self, spacing, height=0.55, scheme="wcsph", alpha=0.02, sound=28.0, cfl=0.4,
                  density_tol=5e-4, divergence_tol=1e-3, max_iter=100, layers=3,
                  water_x0=1.992, obstacle=((0.744 - 0.0805, 0.295, 0.0), (0.744 + 0.0805, 0.698, 0.161)),
-                 seed=0, obstacle_shape="box"):
+                 seed=0, obstacle_shape="box", obstacle_geom=None, clamp_pad=None):
+        """``recording`` (set it with start_recording) makes every applied pressure iteration also
+        add up the impulse it passes to the solids; it only reads solver state, so the run is the
+        same with or without it."""
         if scheme not in ("wcsph", "dfsph"):
             raise ValueError(scheme)
         s = spacing
@@ -65,9 +119,27 @@ class FastTank:
         self.cfl, self.sound = cfl, sound
         self.density_tol, self.divergence_tol, self.max_iter = density_tol, divergence_tol, max_iter
         water, volume = lattice([water_x0, 0, 0], [L, W, height], s)
-        lo, hi = obstacle
-        obstacle, ocell = lattice(list(lo), list(hi), s)
-        obstacle = obstacle[obstacle_footprint(obstacle_shape, obstacle[:, 0], obstacle[:, 1], lo, hi)]
+        if obstacle_geom is not None:
+            # Any obstacle built by physicalai_engine.geometry (union of prisms minus cuts).
+            from .geometry import bounds, occupancy
+            lo, hi = bounds(obstacle_geom)
+            obstacle, ocell = lattice(list(lo), list(hi), s)
+            keep = occupancy(obstacle_geom, obstacle[:, 0], obstacle[:, 1], obstacle[:, 2])
+        else:
+            lo, hi = obstacle
+            obstacle, ocell = lattice(list(lo), list(hi), s)
+            keep = obstacle_footprint(obstacle_shape, obstacle[:, 0], obstacle[:, 1], lo, hi)
+        obstacle = obstacle[keep]
+        if len(obstacle) and water_x0 < hi[0] + s and height > 0:
+            # Water that starts on top of the obstacle (still-water checks fill the whole tank):
+            # drop liquid particles closer than one spacing to an obstacle particle. Dam-break cases
+            # start with the column clear of the obstacle, so this changes nothing for them.
+            from scipy.spatial import cKDTree
+            near = cKDTree(obstacle).query(water, distance_upper_bound=0.99 * s)[0] < np.inf
+            water = water[~near]
+        count = np.maximum(1, np.rint((np.array(hi) - np.array(lo)) / s).astype(int))
+        self.surface = obstacle_surface(keep.reshape(tuple(count)), lo, (np.array(hi) - np.array(lo)) / count, hi[2])
+        self.moment_origin = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0.0])
         self.nobstacle = len(obstacle)
         d = layers * s
         walls = [lattice([-d, -d, -d], [L + d, W + d, 0], s),
@@ -108,6 +180,24 @@ class FastTank:
         self.err_acc = ti.field(ti.i64, shape=())
         self.vmax = ti.field(ti.f32, shape=())
         self.dt = ti.field(ti.f32, shape=())
+        # Wall clamp position, measured from the wall surface. The default (half a spacing) is where
+        # the first liquid layer starts, so in still water the clamp holds about half the weight that
+        # the floor's pressure should carry; 0 puts it at the wall surface, a pure safety net.
+        self.clamp_pad = ti.field(ti.f32, shape=())
+        self.clamp_pad[None] = s * 0.5 if clamp_pad is None else clamp_pad
+        # Force record. imp / ang: impulse (N s) and its moment about moment_origin (N m s) passed
+        # to the solids by applied pressure iterations: [obstacle divergence, obstacle density,
+        # walls divergence, walls density]. obs_imp: the same per obstacle particle (both solves).
+        # mom: fluid [momentum, angular momentum about the origin, first mass moment].
+        self.recording = False
+        self.imp = ti.Vector.field(3, ti.f64, shape=4)
+        self.ang = ti.Vector.field(3, ti.f64, shape=4)
+        self.obs_imp = ti.Vector.field(3, ti.f64, shape=max(self.nobstacle, 1))
+        self.mom = ti.Vector.field(3, ti.f64, shape=3)
+        self.rec_slot = ti.field(ti.i32, shape=())
+        self.rec_dt = ti.field(ti.f32, shape=())
+        self.rec_origin = ti.Vector.field(3, ti.f64, shape=())
+        self.rec_origin[None] = list(self.moment_origin)
 
         self.x.from_numpy(np.vstack((water, solid)).astype("f4"))
         self.m_V.from_numpy(np.r_[np.full(self.nwater, volume), solid_vol].astype("f4"))
@@ -289,7 +379,7 @@ class FastTank:
 
     @ti.kernel
     def _wall_clamp(self):
-        pad = self.particle_diameter * 0.5
+        pad = self.clamp_pad[None]
         for i in range(self.n):
             if self.material[i] == 1:
                 for a in ti.static(range(3)):
@@ -428,6 +518,64 @@ class FastTank:
                 self.neighbours(i, self._kick_task, dv)
                 self.acc[i] = dv
 
+    # ---------------------------------------------------------------- force record
+    @ti.func
+    def _rec_task(self, i, j, r, rn, ret: ti.template()):
+        if self.material[j] != 1:
+            # Reaction of the solid term of _kick_task: what this iteration takes from fluid i.
+            f = ti.cast(RHO0 * self.m_V[i] * self.m_V[j] * self.kappa[i] * self.rec_dt[None]
+                        * self.grad_w(r, rn), ti.f64)
+            m = (ti.cast(self.x[j], ti.f64) - self.rec_origin[None]).cross(f)
+            k = self.rec_slot[None]
+            if self.material[j] == 2:
+                self.imp[k] += f
+                self.ang[k] += m
+                self.obs_imp[self.pid[j] - self.nwater] += f
+            else:
+                self.imp[k + 2] += f
+                self.ang[k + 2] += m
+
+    @ti.kernel
+    def _record_kick(self):
+        for i in range(self.n):
+            if self.material[i] == 1:
+                unused = 0.0
+                self.neighbours(i, self._rec_task, unused)
+
+    @ti.kernel
+    def _fluid_momenta(self):
+        for k in range(3):
+            self.mom[k] = ti.Vector([0.0, 0.0, 0.0], dt=ti.f64)
+        for i in range(self.n):
+            if self.material[i] == 1:
+                m = ti.cast(RHO0 * self.m_V[i], ti.f64)
+                arm = ti.cast(self.x[i], ti.f64) - self.rec_origin[None]
+                p = m * ti.cast(self.v[i], ti.f64)
+                self.mom[0] += p
+                self.mom[1] += arm.cross(p)
+                self.mom[2] += m * arm
+
+    def fluid_momenta(self):
+        """(3, 3): fluid momentum, angular momentum about moment_origin, first mass moment."""
+        self._fluid_momenta()
+        return self.mom.to_numpy()
+
+    def start_recording(self):
+        self.recording = True
+        self.reset_record()
+
+    def reset_record(self):
+        self.imp.fill(0.0)
+        self.ang.fill(0.0)
+        self.obs_imp.fill(0.0)
+        self.rec_clamp = np.zeros((2, 3))     # momentum, angular momentum added by the wall clamp
+        self.rec_gravity = np.zeros((2, 3))   # impulse and angular impulse of gravity
+
+    def read_record(self):
+        return dict(imp=self.imp.to_numpy(), ang=self.ang.to_numpy(),
+                    obs_imp=self.obs_imp.to_numpy()[:self.nobstacle],
+                    clamp=self.rec_clamp.copy(), gravity=self.rec_gravity.copy())
+
     @ti.kernel
     def _df_apply(self, dt: ti.f32):
         for i in range(self.n):
@@ -478,6 +626,10 @@ class FastTank:
             if it >= min_iter and avg <= tol:
                 break
             self._df_kick_acc()
+            if self.recording:
+                self.rec_slot[None] = slot
+                self.rec_dt[None] = dt
+                self._record_kick()
             self._df_apply(dt)
             it += 1
         self.iterations[slot] += it
@@ -485,6 +637,13 @@ class FastTank:
 
     def df_step(self, dt):
         self.sort()
+        if self.recording:
+            # Gravity acts on the positions at the start of the step (in _df_nonpressure).
+            mom = self.fluid_momenta()
+            g = np.array([0.0, 0.0, -9.81])
+            mass = RHO0 * self.volume * self.nwater
+            self.rec_gravity[0] += dt * mass * g
+            self.rec_gravity[1] += dt * np.cross(mom[2], g)
         self._df_density_factor()
         self._solve(self._df_divergence_error, self.divergence_tol, 1, dt, 0)
         self._df_density_for_viscosity()
@@ -494,7 +653,12 @@ class FastTank:
         self._solve(self._df_density_error, self.density_tol, 2, dt, 1)
         self._df_pressure()
         self._df_drift(dt)
-        self._wall_clamp()
+        if self.recording:
+            before = self.fluid_momenta()[:2]
+            self._wall_clamp()
+            self.rec_clamp += self.fluid_momenta()[:2] - before
+        else:
+            self._wall_clamp()
 
     # ---------------------------------------------------------------- driver
     def substeps_per_ms(self):

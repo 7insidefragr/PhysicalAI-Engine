@@ -14,7 +14,23 @@ Splits
 
 Per case (``case-XXXX.npz``):
 * ``heightmap``  (T=201, 64, 20) float16  water volume per unit area (m) in 5.03 x 5 cm columns, every 10 ms
-* ``force``      (2001, 3) float32       liquid pressure force on the obstacle (N), every 1 ms
+* ``force``      (2001, 3) float32       force of the liquid on the obstacle (N), every 1 ms: the impulse that the
+                                         pressure solves really applied during that millisecond, / 1 ms (row 0 = t 0)
+* ``force_legacy`` (2001, 3) float32     the force recorded before 2026-12-14 (pressure of the last substep only, density
+                                         solve only, with the unapplied final correction), kept for comparison
+* ``impulse``    (2000, 4, 3) float32    impulse (N s) per millisecond on [obstacle by divergence solve, obstacle by
+                                         density solve, tank walls by divergence solve, tank walls by density solve]
+* ``moment``     (2000, 4, 3) float32    moment of those impulses about ``moment_origin`` (N m s per millisecond)
+* ``zone_impulse`` (2000, Z, 3) float32  obstacle impulse per surface zone (face direction x height band), per millisecond
+* ``surface_impulse`` (100, S, 3) float32 impulse on each wetted surface particle over each 20 ms volume frame
+* ``surface_position/normal/area/zone``  geometry of the S wetted obstacle surface particles (m, unit, m^2, zone id)
+* ``zone_area``, ``zone_normal``, ``zone_centroid``, ``moment_origin``  zone geometry; origin = obstacle base centre
+* ``face_normal_impulse`` (2000, Z) float32  normal impulse (N s, + = pushing into the obstacle) on each face zone:
+                                         every wetted face of direction d in a height band, an edge particle
+                                         counting once per face with its force component along that face's
+                                         normal; / ``face_area`` (Z,) / 1 ms = mean surface pressure of the zone (Pa)
+* ``budget_residual`` (2000, 2, 3) float32  per millisecond: change of fluid momentum (N s) and angular momentum
+                                         (N m s) minus gravity, solid reactions and the wall clamp; should be ~0
 * ``snapshots``  (41, K, 6) float16      positions and velocities of a fixed random subset of K liquid particles, every 50 ms
 * ``volume``     (101, 4, 64, 20, 24) float16  3-D liquid volume fraction and velocity (u, v, w) in ~5 cm cells up to z = 1.2 m, every 20 ms
 * ``params``, ``meta`` (JSON strings)
@@ -129,19 +145,60 @@ def simulate(case, spacing, duration, k_snap, path):
     started = time.perf_counter()
     lo = (case["obs_x"] - case["obs_lx"] / 2, case["obs_y"] - case["obs_ly"] / 2, 0.0)
     hi = (case["obs_x"] + case["obs_lx"] / 2, case["obs_y"] + case["obs_ly"] / 2, case["obs_h"])
+    spacing = case.get("spacing", spacing)
     tank = FastTank(spacing, case["depth"], scheme="dfsph", water_x0=L - case["length"],
-                    obstacle=(lo, hi), seed=case.get("seed", case["id"]),
-                    obstacle_shape=case.get("shape", "box"))
+                    obstacle=(lo, hi), seed=case.get("seed", case["id"]), cfl=case.get("cfl", 0.4),
+                    clamp_pad=case.get("clamp_pad"),
+                    obstacle_shape=case.get("shape", "box"), obstacle_geom=case.get("geom"))
     k = min(k_snap, tank.nwater)
     rec = Recorder(tank, k)
     nms = round(duration * 1000)
     hms, forces, snaps = [], [np.zeros(3, "f4")], []
+    # Force record: per-millisecond impulses that the pressure solves really applied.
+    sf = tank.surface
+    wet = sf["area"] > 0
+    s_index = np.cumsum(wet) - 1               # surface particle -> row among wetted particles
+    owner = sf["owner"]
+    credit = np.where(owner >= 0, s_index[np.maximum(owner, 0)], -1)  # obstacle particle -> wetted row
+    nzone = 6 * 4
+    zone_of_row = sf["zone"][wet]
+    from physicalai_engine.fast_sph import _FACES
+    face_area = sf["face_area"][wet]
+    has_face = face_area > 0
+    face_zone = np.arange(6)[None] * 4 + sf["band"][wet][:, None]
+    face_area_z = np.bincount(face_zone[has_face], face_area[has_face], minlength=nzone)
+    face_imp = []
+    tank.start_recording()
+    legacy, impulse, moment, zone_imp, resid, deep = [np.zeros(3, "f4")], [], [], [], [], []
+    surf_frames, surf_acc = [], np.zeros((int(wet.sum()), 3))
+    mom0 = tank.fluid_momenta()
     rec.heightmap(); hms.append(rec.hm.to_numpy())
     rec.snapshot(); snaps.append(rec.snap.to_numpy())
     vols = [rec.volume_fields()]
     status = "ok"
     for ms in range(1, nms + 1):
+        tank.reset_record()
         tank.advance_ms()
+        r = tank.read_record()
+        mom1 = tank.fluid_momenta()
+        resid.append(np.stack([mom1[0] - mom0[0] - r["gravity"][0] + r["imp"].sum(0) - r["clamp"][0],
+                               mom1[1] - mom0[1] - r["gravity"][1] + r["ang"].sum(0) - r["clamp"][1]]))
+        mom0 = mom1
+        impulse.append(r["imp"]); moment.append(r["ang"])
+        per_row = np.zeros_like(surf_acc)
+        ok = credit >= 0
+        np.add.at(per_row, credit[ok], r["obs_imp"][ok])
+        deep.append(r["obs_imp"][~ok].sum(0))
+        surf_acc += per_row
+        z = np.zeros((nzone, 3))
+        np.add.at(z, zone_of_row, per_row)
+        zone_imp.append(z)
+        normal_part = -(per_row @ _FACES.T)
+        face_imp.append(np.bincount(face_zone[has_face], normal_part[has_face], minlength=nzone))
+        if ms % 20 == 0:
+            surf_frames.append(surf_acc.astype("f4")); surf_acc = np.zeros_like(surf_acc)
+        legacy.append(tank.obstacle_force())
+        forces.append(((r["imp"][0] + r["imp"][1]) / 1e-3).astype("f4"))
         if ms == case.get("repermute_ms"):
             # Same physical state, new particle ids: only the order of the solver's sums changes
             # from here on. Used to measure how far rounding alone moves the rest of the run.
@@ -149,7 +206,6 @@ def simulate(case, spacing, duration, k_snap, path):
             fluid = mat == 1
             pid[fluid] = np.random.default_rng(case["repermute_seed"]).permutation(pid[fluid])
             tank.pid.from_numpy(pid)
-        forces.append(tank.obstacle_force())
         if ms % 10 == 0:
             rec.heightmap(); hms.append(rec.hm.to_numpy())
         if ms % 20 == 0:
@@ -160,11 +216,28 @@ def simulate(case, spacing, duration, k_snap, path):
             if not vmax < 30 or not np.isfinite(forces[-1]).all():
                 status = f"diverged at {ms / 1000:.2f} s (max speed {vmax:.3g} m/s)"
                 break
-    meta = dict(status=status, spacing_m=spacing, fluid_particles=int(tank.nwater),
+    zarea = np.bincount(zone_of_row, sf["area"][wet], minlength=nzone)
+    zw = np.maximum(zarea, 1e-12)[:, None]
+    zcent = np.stack([np.bincount(zone_of_row, sf["area"][wet] * sf["position"][wet][:, d], minlength=nzone)
+                      for d in range(3)], 1) / zw
+    znorm = np.stack([np.bincount(zone_of_row, sf["area"][wet] * sf["normal"][wet][:, d], minlength=nzone)
+                      for d in range(3)], 1) / zw
+    resid = np.array(resid)
+    meta = dict(status=status, spacing_m=spacing, cfl=case.get("cfl", 0.4), clamp_pad=float(tank.clamp_pad[None]),
+                budget_residual_mean_abs=[float(x) for x in np.abs(resid).mean((0, 2))],
+                deep_impulse_share=float(np.abs(np.array(deep)).sum() / max(np.abs(np.array(impulse)[:, :2]).sum(), 1e-12)), fluid_particles=int(tank.nwater),
                 solid_particles=int(tank.nsolid), obstacle_particles=int(tank.nobstacle),
                 steps=tank.steps, solver_iterations=tank.iterations, simulated_s=ms / 1000,
                 wall_s=time.perf_counter() - started, snapshot_particles=k)
     np.savez_compressed(path, heightmap=np.array(hms, "f2"), force=np.array(forces, "f4"),
+                        force_legacy=np.array(legacy, "f4"), impulse=np.array(impulse, "f4"),
+                        moment=np.array(moment, "f4"), zone_impulse=np.array(zone_imp, "f4"),
+                        surface_impulse=np.array(surf_frames, "f4").reshape(-1, int(wet.sum()), 3),
+                        surface_position=sf["position"][wet].astype("f4"), surface_normal=sf["normal"][wet].astype("f4"),
+                        surface_area=sf["area"][wet].astype("f4"), surface_zone=zone_of_row.astype("i2"),
+                        zone_area=zarea.astype("f4"), zone_normal=znorm.astype("f4"), zone_centroid=zcent.astype("f4"),
+                        moment_origin=tank.moment_origin.astype("f4"), budget_residual=resid.astype("f4"),
+                        face_normal_impulse=np.array(face_imp, "f4"), face_area=face_area_z.astype("f4"),
                         snapshots=np.array(snaps, "f2"), volume=np.array(vols, "f2"), volume_dt=0.02,
                         volume_grid=np.array([NX, NY, NZ, L, W, ZTOP]), heightmap_dt=0.01, force_dt=0.001, snapshot_dt=0.05,
                         params=json.dumps(case), meta=json.dumps(meta))

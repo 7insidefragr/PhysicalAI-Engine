@@ -1,0 +1,132 @@
+{
+  "benchmark": "SPHERIC Test 02",
+  "scope": "One tank geometry and one held-out fill height",
+  "fill_height_m": 0.55,
+  "time_s": [
+    0,
+    2
+  ],
+  "interval_s": 0.025,
+  "gauges": {
+    "reference": "MARIN measurements at H2 and H4",
+    "hardware": "NVIDIA RTX 4080 SUPER (CUDA)",
+    "sources": {
+      "repeats.csv": "Runs 1-3, RMSE in cm and wall time in seconds",
+      "metrics.json": "Run 1 only, RMSE in metres and wall time in seconds",
+      "simulated.csv": "Run 1 simulated water levels in metres"
+    },
+    "rmse": "Pool both gauges and all 81 times equally within each run. Compare reconstructions on the same coarse frames.",
+    "timing": "Separate end-to-end runs from model loading and initialization through gauge output in memory, excluding training and plotting.",
+    "aggregation": "Median of runs 1-3 for each method and column, then compare medians",
+    "medians": {
+      "Coarse": {
+        "seconds": 5.267911400063895,
+        "h2_cm": 8.213832075141635,
+        "h4_cm": 2.4064293540965864,
+        "pooled_cm": 6.052187191209607
+      },
+      "Corrected": {
+        "seconds": 5.499828199972399,
+        "h2_cm": 5.835162283677999,
+        "h4_cm": 2.309759358278202,
+        "pooled_cm": 4.415355812296006
+      },
+      "Cost control": {
+        "seconds": 6.248328699963167,
+        "h2_cm": 7.5522793611789485,
+        "h4_cm": 2.4701164283592707,
+        "pooled_cm": 5.705306553099701
+      },
+      "Fine": {
+        "seconds": 8.446721500018612,
+        "h2_cm": 5.012352435000934,
+        "h4_cm": 1.8480888529745414,
+        "pooled_cm": 3.7775064090712367
+      }
+    },
+    "corrected_vs_coarse": {
+      "pooled_rmse_reduction_percent": 27.045287,
+      "wall_time_delta_s": 0.231917
+    }
+  },
+  "splash": {
+    "reference": "Fine SPH simulation, one trajectory pair per backend",
+    "metric": "Sum wet-cell intersections divided by sum of unions, inclusive times",
+    "replays": {
+      "CUDA": {
+        "source": "splash/frames.csv",
+        "iou": [
+          {
+            "region": "tank",
+            "start_s": 0.0,
+            "end_s": 2.0,
+            "frames": 81,
+            "coarse": 0.84732764,
+            "corrected": 0.86321596
+          },
+          {
+            "region": "impact",
+            "start_s": 0.0,
+            "end_s": 2.0,
+            "frames": 81,
+            "coarse": 0.31571094,
+            "corrected": 0.37719012
+          },
+          {
+            "region": "tank",
+            "start_s": 0.5,
+            "end_s": 0.8,
+            "frames": 13,
+            "coarse": 0.92152672,
+            "corrected": 0.92855424
+          },
+          {
+            "region": "impact",
+            "start_s": 0.5,
+            "end_s": 0.8,
+            "frames": 13,
+            "coarse": 0.12599388,
+            "corrected": 0.12285518
+          }
+        ]
+      },
+      "CPU": {
+        "source": "splash/frames-cpu.csv",
+        "iou": [
+          {
+            "region": "tank",
+            "start_s": 0.0,
+            "end_s": 2.0,
+            "frames": 81,
+            "coarse": 0.84447571,
+            "corrected": 0.86067565
+          },
+          {
+            "region": "impact",
+            "start_s": 0.0,
+            "end_s": 2.0,
+            "frames": 81,
+            "coarse": 0.31442405,
+            "corrected": 0.36925255
+          },
+          {
+            "region": "tank",
+            "start_s": 0.5,
+            "end_s": 0.8,
+            "frames": 13,
+            "coarse": 0.92221255,
+            "corrected": 0.93011976
+          },
+          {
+            "region": "impact",
+            "start_s": 0.5,
+            "end_s": 0.8,
+            "frames": 13,
+            "coarse": 0.16349384,
+            "corrected": 0.17683303
+          }
+        ]
+      }
+    }
+  }
+}

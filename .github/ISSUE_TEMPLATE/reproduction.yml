@@ -1,0 +1,54 @@
+name: Reproduction report / 复现反馈
+description: Share a benchmark check, a new run or a discrepancy. 可用中文填写。
+title: "[Reproduction] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please report only checks you ran. Remove credentials and private paths.
+        请只填写实际运行过的内容，隐藏密钥、个人信息和私有路径。
+  - type: dropdown
+    id: check
+    attributes:
+      label: What did you run? / 实际运行项目
+      options:
+        - Published CSV calculation / 公开数字复算
+        - Archived particle audit / 粒子轨迹复核
+        - Fresh solver or reconstruction / 重新求解或重建
+        - Other / 其他
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: Commit or release / 提交或版本
+      description: For a checkout use git rev-parse HEAD. For an archive include the tag and digest if available.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment / 运行环境
+      description: OS, Python, relevant packages, CPU or GPU and driver if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Commands and inputs / 命令和输入
+      description: Include the case, settings and any changes to the defaults.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: Observed result / 实际结果
+      description: Include the output or error, reference value, units, region, time window and repetitions as applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: How are you using the project? / 使用场景（选填）
+      description: A short example or a public link is welcome if you can share it.
